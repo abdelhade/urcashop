@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.ts';
+@source '../**/*.vue';
+
+/* Dark mode = the `dark` class on <html> (set by useTheme / the inline script in app.blade.php). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    /* Larger type scale (was 12 / 14 / 16px). */
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.25rem;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.4rem;
+    --text-base: 1.0625rem;
+    --text-base--line-height: 1.65rem;
+
+    --font-sans: 'Cairo', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* ===== CMYK palette ===== */
+
+    /* C — Cyan (#00AEEF) : primary / info / success */
+    --color-c-50: #e6f7fe;
+    --color-c-100: #ccf0fd;
+    --color-c-200: #99e0fb;
+    --color-c-300: #5ccaf6;
+    --color-c-400: #1fb9f2;
+    --color-c-500: #00aeef;
+    --color-c-600: #0090c9;
+    --color-c-700: #0072a1;
+    --color-c-800: #005a7f;
+    --color-c-900: #00415b;
+
+    /* M — Magenta (#EC008C) : accent / danger */
+    --color-m-50: #fde6f3;
+    --color-m-100: #fccce6;
+    --color-m-200: #f999cd;
+    --color-m-300: #f55fb0;
+    --color-m-400: #ef2a9d;
+    --color-m-500: #ec008c;
+    --color-m-600: #c4007a;
+    --color-m-700: #9b0061;
+    --color-m-800: #780049;
+    --color-m-900: #52003a;
+
+    /* Y — Yellow (#FFD500) : warning / highlight */
+    --color-y-50: #fffbe0;
+    --color-y-100: #fff6b3;
+    --color-y-200: #fff180;
+    --color-y-300: #ffec4d;
+    --color-y-400: #ffe61f;
+    --color-y-500: #ffd500;
+    --color-y-600: #d1ad00;
+    --color-y-700: #8f7400;
+    --color-y-800: #6b5700;
+    --color-y-900: #4a3c00;
+
+    /* K — Key / Black (#231F20) : text, surfaces, neutrals */
+    --color-k-50: #f6f6f7;
+    --color-k-100: #ececed;
+    --color-k-200: #d9d9db;
+    --color-k-300: #b4b4b8;
+    --color-k-400: #8a8a90;
+    --color-k-500: #5f5f66;
+    --color-k-600: #43434a;
+    --color-k-700: #2f2f35;
+    --color-k-800: #231f20;
+    --color-k-900: #141213;
+    --color-k-950: #0a0909;
+
+    /* Card / panel surface (white in light mode, raised dark in dark mode). */
+    --color-surface: #ffffff;
+
+    /* Fixed darks: never flip with the theme (solid buttons, sidebars, overlays). */
+    --color-kd-700: #2f2f35;
+    --color-kd-800: #231f20;
+    --color-kd-900: #141213;
+    --color-kd-950: #0a0909;
+}
+
+/*
+ * Dark mode re-maps the neutral scale (k-*), the card surface and the light/dark
+ * ends of the C/M/Y ramps. Components keep using the same utility classes.
+ * Use `kd-*` for things that must stay dark in both modes, and add `.k-fixed`
+ * to a region that should keep the light-mode palette (sidebars).
+ */
+.dark {
+    color-scheme: dark;
+
+    --color-k-50: #0f0e10;
+    --color-k-100: #1b1a1e;
+    --color-k-200: #2b2a30;
+    --color-k-300: #46454d;
+    --color-k-400: #7c7c85;
+    --color-k-500: #a2a2ab;
+    --color-k-600: #bbbbc3;
+    --color-k-700: #d1d1d6;
+    --color-k-800: #e5e5e8;
+    --color-k-900: #f4f4f5;
+    --color-k-950: #fafafa;
+
+    --color-surface: #18171b;
+
+    /* Solid dark buttons need to stand out from the dark surface. */
+    --color-kd-700: #45444d;
+    --color-kd-800: #38373f;
+    --color-kd-900: #2c2b32;
+
+    --color-c-50: #0a2530;
+    --color-c-100: #0c3445;
+    --color-c-200: #0f4b64;
+    --color-c-600: #1aa6dd;
+    --color-c-700: #5cc9f5;
+    --color-c-800: #8ddbf9;
+    --color-c-900: #b8eafc;
+
+    --color-m-50: #301022;
+    --color-m-100: #4a1634;
+    --color-m-200: #6e1c4c;
+    --color-m-600: #e0239a;
+    --color-m-700: #f56bb8;
+    --color-m-800: #f98fca;
+    --color-m-900: #fbb5dc;
+
+    --color-y-50: #2b2500;
+    --color-y-100: #3d3400;
+    --color-y-200: #574a00;
+    --color-y-700: #f2cc1a;
+    --color-y-800: #f7d94a;
+    --color-y-900: #fbe681;
+}
+
+/* Keeps the light-mode neutral palette inside dark mode (used on the dark sidebars). */
+.dark .k-fixed {
+    --color-k-50: #f6f6f7;
+    --color-k-100: #ececed;
+    --color-k-200: #d9d9db;
+    --color-k-300: #b4b4b8;
+    --color-k-400: #8a8a90;
+    --color-k-500: #5f5f66;
+    --color-k-600: #43434a;
+    --color-k-700: #2f2f35;
+    --color-k-800: #231f20;
+    --color-k-900: #141213;
+    --color-k-950: #0a0909;
+
+    --color-kd-700: #2f2f35;
+    --color-kd-800: #231f20;
+    --color-kd-900: #141213;
+}
