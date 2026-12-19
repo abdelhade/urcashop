@@ -132,4 +132,5 @@ php artisan platform:make-admin admin@example.com --name="مدير المنصة"
 | `database/migrations` | ترحيلات قاعدة البيانات المركزية |
 | `database/migrations/tenant` | ترحيلات قاعدة بيانات كل متجر (`php artisan tenants:migrate`) |
 #   u r c a s h o p  
+ #   u r c a s h o p  
  
