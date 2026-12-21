@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Exceptions\InsufficientStockException;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\InventoryService;
 use App\Services\OrderWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -39,7 +42,7 @@ class OrderController extends Controller
                 'number' => $o->number,
                 'status' => $o->status,
                 'status_label' => $o->statusLabel(),
-                'next_statuses' => array_values(array_diff(array_keys(Order::STATUS_LABELS), [$o->status])),
+                'next_statuses' => OrderWorkflow::TRANSITIONS[$o->status] ?? [],
                 'payment_method' => $o->payment_method,
                 'payment_status' => $o->payment_status,
                 'customer_name' => $o->customer_name,
@@ -69,7 +72,7 @@ class OrderController extends Controller
         ]);
 
         try {
-            $workflow->transition($order, $data['status'], $request->user()?->id, $data['note'] ?? null, manual: true);
+            $workflow->transition($order, $data['status'], $request->user()?->id, $data['note'] ?? null);
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -77,11 +80,117 @@ class OrderController extends Controller
         return back()->with('success', "تم تغيير حالة الطلب {$order->number} إلى \"".Order::STATUS_LABELS[$data['status']].'".');
     }
 
+    /** Full edit from the order page: any status, customer data, payment state, totals and line items. */
+    public function update(Request $request, Order $order, OrderWorkflow $workflow, InventoryService $inventory): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'string', Rule::in(array_keys(Order::STATUS_LABELS))],
+            'note' => ['nullable', 'string', 'max:500'],
+            'payment_status' => ['required', Rule::in(['unpaid', 'pending', 'paid', 'failed'])],
+            'customer_name' => ['required', 'string', 'max:120'],
+            'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:190'],
+            'shipping_zone_name' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', 'max:120'],
+            'address_line' => ['required', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'shipping' => ['required', 'numeric', 'min:0'],
+            'discount' => ['required', 'numeric', 'min:0'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.id' => ['required', 'integer'],
+            'items.*.quantity' => ['required', 'integer', 'min:0', 'max:100000'],
+            'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $userId = $request->user()?->id;
+
+        try {
+            DB::transaction(function () use ($data, $order, $workflow, $inventory, $userId) {
+                /** @var Order $locked */
+                $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+                $items = $locked->items()->get()->keyBy('id');
+                $changes = [];
+
+                $kept = 0;
+                foreach ($data['items'] as $row) {
+                    $item = $items->get((int) $row['id']);
+                    if (! $item) {
+                        throw new InvalidArgumentException('بند غير موجود في هذا الطلب.');
+                    }
+
+                    $qty = (int) $row['quantity'];
+                    $price = round((float) $row['unit_price'], 2);
+
+                    if ($item->product_variant_id && $qty !== $item->quantity) {
+                        $inventory->adjustReservation($locked, (int) $item->product_variant_id, $qty, "تعديل الطلب {$locked->number}");
+                    }
+
+                    if ($qty === 0) {
+                        $item->delete();
+                        $changes[] = "حذف {$item->product_name}";
+
+                        continue;
+                    }
+
+                    $kept++;
+                    if ($qty !== $item->quantity || (float) $item->unit_price !== $price) {
+                        $changes[] = "{$item->product_name}: {$item->quantity}×{$item->unit_price} ← {$qty}×{$price}";
+                    }
+                    $item->update(['quantity' => $qty, 'unit_price' => $price, 'line_total' => round($qty * $price, 2)]);
+                }
+
+                if ($kept === 0) {
+                    throw new InvalidArgumentException('يجب أن يحتوي الطلب على منتج واحد على الأقل. لإلغاء الطلب غيّر حالته إلى "ملغي".');
+                }
+
+                $subtotal = round((float) $locked->items()->sum('line_total'), 2);
+                $discount = round((float) $data['discount'], 2);
+                $shipping = round((float) $data['shipping'], 2);
+
+                $paidAt = $locked->paid_at;
+                if ($data['payment_status'] === 'paid' && ! $paidAt) {
+                    $paidAt = now();
+                } elseif ($data['payment_status'] !== 'paid') {
+                    $paidAt = null;
+                }
+
+                $locked->update([
+                    'customer_name' => $data['customer_name'],
+                    'customer_phone' => $data['customer_phone'],
+                    'customer_email' => $data['customer_email'] ?? null,
+                    'shipping_zone_name' => $data['shipping_zone_name'] ?? null,
+                    'city' => $data['city'] ?? null,
+                    'address_line' => $data['address_line'],
+                    'notes' => $data['notes'] ?? null,
+                    'payment_status' => $data['payment_status'],
+                    'paid_at' => $paidAt,
+                    'subtotal' => $subtotal,
+                    'discount' => $discount,
+                    'shipping' => $shipping,
+                    'total' => max(0, round($subtotal - $discount + $shipping, 2)),
+                ]);
+
+                if ($changes) {
+                    $workflow->record($locked, null, $locked->status, $userId, 'تعديل بنود الطلب: '.implode('، ', $changes));
+                }
+
+                if ($data['status'] !== $locked->status) {
+                    $workflow->transition($locked, $data['status'], $userId, $data['note'] ?? null, manual: true);
+                }
+            });
+        } catch (InvalidArgumentException|InsufficientStockException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "تم حفظ تعديلات الطلب {$order->number}.");
+    }
+
     public function show(Order $order): InertiaResponse
     {
         $order->load(['items', 'statusHistory.user:id,name', 'payments', 'reservations']);
 
         return Inertia::render('Tenant/Dashboard/Orders/Show', [
+            'statusLabels' => Order::STATUS_LABELS,
             'order' => [
                 ...$order->toArray(),
                 'status_label' => $order->statusLabel(),

@@ -137,6 +137,55 @@ class InventoryService
         });
     }
 
+    /**
+     * Staff edited a line quantity: move the held stock by the difference.
+     * No-op when the order holds no stock for that variant (e.g. cancelled).
+     *
+     * @throws InsufficientStockException
+     */
+    public function adjustReservation(Order $order, int $variantId, int $newQuantity, string $note): void
+    {
+        DB::transaction(function () use ($order, $variantId, $newQuantity, $note) {
+            $reservation = StockReservation::query()
+                ->where('order_id', $order->id)
+                ->where('product_variant_id', $variantId)
+                ->whereIn('status', [StockReservation::STATUS_ACTIVE, StockReservation::STATUS_COMMITTED])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $reservation) {
+                // Nothing is held (cancelled order): only keep the released record in sync
+                // so a later re-open takes back the edited quantity.
+                $released = StockReservation::query()
+                    ->where('order_id', $order->id)
+                    ->where('product_variant_id', $variantId)
+                    ->where('status', StockReservation::STATUS_RELEASED);
+
+                $newQuantity > 0 ? $released->update(['quantity' => $newQuantity]) : $released->delete();
+
+                return;
+            }
+
+            $delta = $newQuantity - $reservation->quantity;
+
+            if ($delta !== 0) {
+                $locked = $this->lock($variantId);
+
+                if ($locked->product?->track_inventory ?? true) {
+                    if ($delta > 0 && $locked->stock < $delta) {
+                        throw new InsufficientStockException($locked->id, $this->label($locked), $locked->stock, $delta);
+                    }
+
+                    $this->apply($locked, $locked->stock - $delta, 'order_edit', null, $note);
+                }
+            }
+
+            $reservation->update($newQuantity > 0
+                ? ['quantity' => $newQuantity]
+                : ['quantity' => $reservation->quantity, 'status' => StockReservation::STATUS_RELEASED]);
+        });
+    }
+
     /** Make the hold permanent (order confirmed / paid). Stock was already deducted at reserve time. */
     public function commit(Order $order): void
     {

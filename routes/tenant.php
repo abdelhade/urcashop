@@ -92,6 +92,7 @@ Route::middleware($tenantMiddleware)->group(function () {
 
             Route::get('/orders', [OrderController::class, 'index'])->name('tenant.orders.index');
             Route::get('/orders/{order}', [OrderController::class, 'show'])->name('tenant.orders.admin.show');
+            Route::put('/orders/{order}', [OrderController::class, 'update'])->name('tenant.orders.update');
             Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('tenant.orders.status.update');
 
             Route::get('/shipping', [ShippingZoneController::class, 'index'])->name('tenant.shipping.index');
