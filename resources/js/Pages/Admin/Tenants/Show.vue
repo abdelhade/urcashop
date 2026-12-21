@@ -96,8 +96,8 @@ const impersonate = () =>
 const storeUrl = computed(() => (props.tenant.domain ? `${window.location.protocol}//${props.tenant.domain}${window.location.port ? `:${window.location.port}` : ''}` : null));
 
 const inputCls = 'w-full rounded-md border border-k-300 bg-surface px-2.5 py-1.5 text-xs focus:border-c-500 focus:outline-none';
-const labelCls = 'mb-1 block text-[13px] font-bold text-k-700';
-const errCls = 'mt-0.5 text-[13px] text-m-600';
+const labelCls = 'mb-1 block text-[14px] font-bold text-k-700';
+const errCls = 'mt-0.5 text-[14px] text-m-600';
 const card = 'rounded-lg border border-k-200 bg-surface p-3';
 </script>
 
@@ -108,11 +108,11 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
         <div class="flex flex-wrap items-center gap-2">
             <Link href="/admin/tenants" class="text-xs font-bold text-k-500 hover:text-k-900">→ المتاجر</Link>
             <h1 class="text-base font-extrabold text-k-900">{{ tenant.name }}</h1>
-            <span class="font-mono text-[13px] text-k-400" dir="ltr">{{ tenant.id }}</span>
-            <span :class="['rounded-full px-2 py-0.5 text-[12px] font-bold', tenantStatusClass(tenant.status)]">{{ statusLabels[tenant.status] ?? tenant.status }}</span>
-            <span v-if="tenant.suspended_reason" class="text-[13px] text-y-800">({{ suspendReasons[tenant.suspended_reason] ?? tenant.suspended_reason }})</span>
-            <span v-if="tenant.is_demo" class="rounded bg-k-200 px-1.5 text-[12px] font-bold text-k-600">متجر تجريبي — بدون فواتير</span>
-            <a v-if="storeUrl" :href="storeUrl" target="_blank" class="ms-auto rounded-md border border-k-200 bg-surface px-3 py-1 text-[13px] font-bold text-k-700 hover:bg-k-50" dir="ltr">{{ tenant.domain }} ↗</a>
+            <span class="font-mono text-[14px] text-k-400" dir="ltr">{{ tenant.id }}</span>
+            <span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', tenantStatusClass(tenant.status)]">{{ statusLabels[tenant.status] ?? tenant.status }}</span>
+            <span v-if="tenant.suspended_reason" class="text-[14px] text-y-800">({{ suspendReasons[tenant.suspended_reason] ?? tenant.suspended_reason }})</span>
+            <span v-if="tenant.is_demo" class="rounded bg-k-200 px-1.5 text-[13px] font-bold text-k-600">متجر تجريبي — بدون فواتير</span>
+            <a v-if="storeUrl" :href="storeUrl" target="_blank" class="ms-auto rounded-md border border-k-200 bg-surface px-3 py-1 text-[14px] font-bold text-k-700 hover:bg-k-50" dir="ltr">{{ tenant.domain }} ↗</a>
         </div>
 
         <div v-if="isCancelled" class="rounded-lg border border-m-200 bg-m-50 px-3 py-2 text-xs font-semibold text-m-800">
@@ -125,7 +125,7 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                 <!-- Live numbers from the store database -->
                 <div :class="card">
                     <h2 class="mb-2 text-xs font-extrabold">بيانات المتجر</h2>
-                    <p v-if="!metrics" class="rounded bg-y-50 p-2 text-[13px] text-y-900">تعذر الوصول لقاعدة بيانات المتجر.</p>
+                    <p v-if="!metrics" class="rounded bg-y-50 p-2 text-[14px] text-y-900">تعذر الوصول لقاعدة بيانات المتجر.</p>
                     <template v-else>
                         <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
                             <div v-for="m in [
@@ -136,11 +136,11 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                                 { l: 'الموظفون', v: metrics.staff },
                                 { l: 'المبيعات', v: money(metrics.sales_total) },
                             ]" :key="m.l" class="rounded-md bg-k-50 px-2 py-1.5">
-                                <div class="text-[12px] text-k-500">{{ m.l }}</div>
+                                <div class="text-[13px] text-k-500">{{ m.l }}</div>
                                 <div class="text-sm font-extrabold tabular-nums">{{ m.v }}</div>
                             </div>
                         </div>
-                        <dl class="mt-2 grid gap-1 text-[13px] sm:grid-cols-2">
+                        <dl class="mt-2 grid gap-1 text-[14px] sm:grid-cols-2">
                             <div class="flex justify-between gap-2"><dt class="text-k-500">المالك</dt><dd class="font-semibold">{{ metrics.owner?.name ?? '—' }}</dd></div>
                             <div class="flex justify-between gap-2"><dt class="text-k-500">البريد</dt><dd dir="ltr" class="truncate">{{ metrics.owner?.email ?? '—' }}</dd></div>
                             <div class="flex justify-between gap-2"><dt class="text-k-500">العملة</dt><dd>{{ metrics.currency }}</dd></div>
@@ -154,19 +154,19 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                 <div :class="card">
                     <div class="mb-2 flex items-center justify-between">
                         <h2 class="text-xs font-extrabold">الفواتير</h2>
-                        <Link :href="`/admin/invoices?search=${tenant.id}`" class="text-[13px] font-bold text-c-600 hover:underline">إدارة الفواتير</Link>
+                        <Link :href="`/admin/invoices?search=${tenant.id}`" class="text-[14px] font-bold text-c-600 hover:underline">إدارة الفواتير</Link>
                     </div>
                     <table v-if="invoices.length" class="w-full text-xs">
                         <tbody class="divide-y divide-k-100">
                             <tr v-for="i in invoices" :key="i.id">
-                                <td class="py-1.5 font-mono text-[13px]" dir="ltr">{{ i.number }}</td>
+                                <td class="py-1.5 font-mono text-[14px]" dir="ltr">{{ i.number }}</td>
                                 <td class="py-1.5 text-k-500">{{ i.period }}</td>
                                 <td class="py-1.5 text-end font-bold tabular-nums">{{ money(i.total) }}</td>
-                                <td class="py-1.5 text-end"><span :class="['rounded-full px-2 py-0.5 text-[12px] font-bold', invoiceStatusClass(i.status)]">{{ i.status_label }}</span></td>
+                                <td class="py-1.5 text-end"><span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', invoiceStatusClass(i.status)]">{{ i.status_label }}</span></td>
                             </tr>
                         </tbody>
                     </table>
-                    <p v-else class="py-3 text-center text-[13px] text-k-400">لا توجد فواتير.</p>
+                    <p v-else class="py-3 text-center text-[14px] text-k-400">لا توجد فواتير.</p>
                 </div>
 
                 <div :class="card">
@@ -176,11 +176,11 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                             <span class="mt-1 size-2 shrink-0 rounded-full bg-c-500"></span>
                             <div class="min-w-0">
                                 <span class="font-bold text-k-900">{{ l.action_label }}</span>
-                                <span class="text-[13px] text-k-400"> · {{ dateTime(l.at) }} · {{ l.user }}</span>
-                                <p class="text-[13px] text-k-500">{{ l.description }}</p>
+                                <span class="text-[14px] text-k-400"> · {{ dateTime(l.at) }} · {{ l.user }}</span>
+                                <p class="text-[14px] text-k-500">{{ l.description }}</p>
                             </div>
                         </li>
-                        <li v-if="!audit.length" class="text-center text-[13px] text-k-400">لا توجد إجراءات مسجلة.</li>
+                        <li v-if="!audit.length" class="text-center text-[14px] text-k-400">لا توجد إجراءات مسجلة.</li>
                     </ol>
                 </div>
             </div>
@@ -206,11 +206,11 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                                     <label v-for="(label, key) in billingCycles" :key="key" class="flex flex-1 cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs" :class="planForm.billing_cycle === key ? 'border-c-500 bg-c-50' : 'border-k-200'">
                                         <input v-model="planForm.billing_cycle" type="radio" :value="key" :disabled="isCancelled" />
                                         <span class="font-semibold">{{ label }}</span>
-                                        <span class="ms-auto text-[12px] text-k-500">{{ money(key === 'yearly' ? selectedPlan?.price_yearly : selectedPlan?.price_monthly) }}</span>
+                                        <span class="ms-auto text-[13px] text-k-500">{{ money(key === 'yearly' ? selectedPlan?.price_yearly : selectedPlan?.price_monthly) }}</span>
                                     </label>
                                 </div>
                             </div>
-                            <p v-if="productsOverLimit" class="rounded bg-y-50 p-2 text-[13px] text-y-900">
+                            <p v-if="productsOverLimit" class="rounded bg-y-50 p-2 text-[14px] text-y-900">
                                 المتجر لديه {{ metrics?.products }} منتج وحد هذه الباقة {{ selectedPlan?.max_products }}؛ لن يستطيع إضافة منتجات جديدة حتى يحذف الزائد.
                             </p>
                             <button type="submit" :disabled="planForm.processing || isCancelled || !planForm.isDirty" class="rounded-md bg-c-500 px-4 py-1.5 text-xs font-bold text-white hover:bg-c-600 disabled:opacity-40">حفظ الباقة</button>
@@ -218,10 +218,10 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                     </template>
 
                     <template #status>
-                        <div v-if="isCancelled" class="text-[13px] text-k-500">المتجر ملغي؛ استخدم تبويب «الإلغاء» للاستعادة.</div>
+                        <div v-if="isCancelled" class="text-[14px] text-k-500">المتجر ملغي؛ استخدم تبويب «الإلغاء» للاستعادة.</div>
                         <div v-else-if="tenant.status === 'suspended'" class="space-y-2.5">
                             <p class="text-xs text-k-700">المتجر موقوف ({{ suspendReasons[tenant.suspended_reason ?? ''] ?? '—' }}). زواره يرون صفحة «المتجر غير متاح».</p>
-                            <p v-if="tenant.suspended_reason === 'unpaid_invoice'" class="text-[13px] text-k-500">سيعود تلقائيًا عند تسجيل سداد الفواتير المتأخرة.</p>
+                            <p v-if="tenant.suspended_reason === 'unpaid_invoice'" class="text-[14px] text-k-500">سيعود تلقائيًا عند تسجيل سداد الفواتير المتأخرة.</p>
                             <button type="button" class="rounded-md bg-c-500 px-4 py-1.5 text-xs font-bold text-white hover:bg-c-600" @click="activate">إعادة التفعيل</button>
                         </div>
                         <form v-else class="space-y-2.5" @submit.prevent="suspend">
@@ -242,7 +242,7 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                     <template #support>
                         <div class="space-y-2.5 text-xs">
                             <p class="text-k-700">الدخول إلى لوحة المتجر بحساب المالك لحل مشكلة دعم فني. الدخول يُسجَّل في سجل التدقيق، ويظهر للمالك شريط «جلسة دعم فني».</p>
-                            <p v-if="metrics?.owner" class="text-[13px] text-k-500">ستدخل كـ <b>{{ metrics.owner.name }}</b> (<span dir="ltr">{{ metrics.owner.email }}</span>)</p>
+                            <p v-if="metrics?.owner" class="text-[14px] text-k-500">ستدخل كـ <b>{{ metrics.owner.name }}</b> (<span dir="ltr">{{ metrics.owner.email }}</span>)</p>
                             <button type="button" :disabled="isCancelled || impersonating || !metrics?.owner" class="rounded-md bg-kd-800 px-4 py-1.5 font-bold text-white hover:bg-kd-900 disabled:opacity-40" @click="impersonate">
                                 {{ impersonating ? 'جاري التحويل…' : 'الدخول كمالك المتجر ↗' }}
                             </button>
@@ -255,7 +255,7 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                             <button type="button" class="rounded-md bg-c-500 px-4 py-1.5 font-bold text-white hover:bg-c-600" @click="restore">استعادة المتجر</button>
                         </div>
                         <form v-else class="space-y-2.5" @submit.prevent="cancel">
-                            <p class="rounded bg-m-50 p-2 text-[13px] font-semibold text-m-800">
+                            <p class="rounded bg-m-50 p-2 text-[14px] font-semibold text-m-800">
                                 إلغاء الاشتراك يوقف المتجر فورًا، ويُحذف نهائيًا مع قاعدة بياناته وملفاته بعد {{ retentionDays }} يومًا.
                             </p>
                             <div>

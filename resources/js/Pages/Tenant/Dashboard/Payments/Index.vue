@@ -66,9 +66,9 @@ const secretPlaceholder = (field: SecretField, fallback: string) => (props.setti
 const enabledCount = computed(() => [form.cod_enabled, form.stripe_enabled, form.paymob_enabled].filter(Boolean).length);
 
 const inputCls = 'w-full rounded-md border border-k-300 bg-surface px-2.5 py-1.5 text-xs focus:border-c-500 focus:outline-none disabled:bg-k-100 disabled:text-k-400';
-const labelCls = 'mb-1 block text-[13px] font-bold text-k-700';
-const errCls = 'mt-0.5 text-[13px] text-m-600';
-const hintCls = 'mt-0.5 text-[13px] text-k-400';
+const labelCls = 'mb-1 block text-[14px] font-bold text-k-700';
+const errCls = 'mt-0.5 text-[14px] text-m-600';
+const hintCls = 'mt-0.5 text-[14px] text-k-400';
 const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border border-k-200 bg-k-50 px-3 py-2.5';
 </script>
 
@@ -81,7 +81,7 @@ const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border bor
                 <h1 class="text-base font-extrabold text-k-900">طرق الدفع</h1>
                 <p class="mt-0.5 text-xs text-k-500">المفاتيح السرية تُحفظ مشفرة ولا تُعرض مرة أخرى. تأكيد الدفع يتم فقط عبر الـ Webhook الموقّع.</p>
             </div>
-            <span class="rounded-full bg-c-50 px-3 py-1 text-[13px] font-bold text-c-700">{{ enabledCount }} مفعّلة</span>
+            <span class="rounded-full bg-c-50 px-3 py-1 text-[14px] font-bold text-c-700">{{ enabledCount }} مفعّلة</span>
         </div>
 
         <div
@@ -98,7 +98,7 @@ const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border bor
                         <label :class="toggleCls">
                             <span>
                                 <span class="block text-xs font-extrabold text-k-900">تفعيل الدفع عند الاستلام</span>
-                                <span class="block text-[13px] text-k-500">الطلب يُنشأ بحالة «جديد» ويُخصم المخزون فورًا.</span>
+                                <span class="block text-[14px] text-k-500">الطلب يُنشأ بحالة «جديد» ويُخصم المخزون فورًا.</span>
                             </span>
                             <input v-model="form.cod_enabled" type="checkbox" class="size-4 rounded border-k-300 text-c-600" />
                         </label>
@@ -111,7 +111,7 @@ const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border bor
                         <label :class="toggleCls">
                             <span>
                                 <span class="block text-xs font-extrabold text-k-900">تفعيل Stripe (بطاقات دولية)</span>
-                                <span class="block text-[13px] text-k-500">العميل يُحوَّل لصفحة Stripe Checkout الآمنة.</span>
+                                <span class="block text-[14px] text-k-500">العميل يُحوَّل لصفحة Stripe Checkout الآمنة.</span>
                             </span>
                             <input v-model="form.stripe_enabled" type="checkbox" class="size-4 rounded border-k-300 text-c-600" />
                         </label>
@@ -144,7 +144,7 @@ const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border bor
                             <label :class="labelCls">رابط الـ Webhook (أضفه في لوحة Stripe لأحداث checkout.session.*)</label>
                             <div class="flex gap-1.5">
                                 <input :value="webhookUrls.stripe" readonly dir="ltr" :class="[inputCls, 'font-mono']" />
-                                <button type="button" class="shrink-0 rounded-md bg-kd-800 px-3 text-[13px] font-bold text-white" @click="copy(webhookUrls.stripe)">
+                                <button type="button" class="shrink-0 rounded-md bg-kd-800 px-3 text-[14px] font-bold text-white" @click="copy(webhookUrls.stripe)">
                                     {{ copied === webhookUrls.stripe ? 'تم ✓' : 'نسخ' }}
                                 </button>
                             </div>
@@ -157,7 +157,7 @@ const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border bor
                         <label :class="toggleCls">
                             <span>
                                 <span class="block text-xs font-extrabold text-k-900">تفعيل Paymob (بطاقات مصرية)</span>
-                                <span class="block text-[13px] text-k-500">الدفع عبر iframe الخاص بـ Paymob Accept.</span>
+                                <span class="block text-[14px] text-k-500">الدفع عبر iframe الخاص بـ Paymob Accept.</span>
                             </span>
                             <input v-model="form.paymob_enabled" type="checkbox" class="size-4 rounded border-k-300 text-c-600" />
                         </label>
@@ -201,7 +201,7 @@ const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border bor
                             <label :class="labelCls">رابط الـ Webhook (Transaction processed callback)</label>
                             <div class="flex gap-1.5">
                                 <input :value="webhookUrls.paymob" readonly dir="ltr" :class="[inputCls, 'font-mono']" />
-                                <button type="button" class="shrink-0 rounded-md bg-kd-800 px-3 text-[13px] font-bold text-white" @click="copy(webhookUrls.paymob)">
+                                <button type="button" class="shrink-0 rounded-md bg-kd-800 px-3 text-[14px] font-bold text-white" @click="copy(webhookUrls.paymob)">
                                     {{ copied === webhookUrls.paymob ? 'تم ✓' : 'نسخ' }}
                                 </button>
                             </div>
@@ -212,7 +212,7 @@ const toggleCls = 'flex items-center justify-between gap-3 rounded-lg border bor
 
                 <template #footer>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[13px] text-k-400">الحفظ يشمل كل التبويبات</span>
+                        <span class="text-[14px] text-k-400">الحفظ يشمل كل التبويبات</span>
                         <button type="submit" :disabled="form.processing" class="rounded-md bg-c-500 px-5 py-1.5 text-xs font-bold text-white hover:bg-c-600 disabled:opacity-50">
                             {{ form.processing ? 'جاري الحفظ...' : 'حفظ إعدادات الدفع' }}
                         </button>

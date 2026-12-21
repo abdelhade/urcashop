@@ -80,7 +80,7 @@ function logout() {
 </script>
 
 <template>
-    <div class="flex h-screen overflow-hidden bg-k-100 text-k-800">
+    <div class="dash-scale flex h-screen overflow-hidden bg-k-100 text-k-800">
         <!-- Sidebar (desktop) -->
         <aside class="k-fixed hidden w-44 shrink-0 flex-col bg-kd-800 text-k-100 lg:flex">
             <!-- CMYK brand bar -->
@@ -93,7 +93,7 @@ function logout() {
 
             <div class="border-b border-white/10 px-3 py-3">
                 <div class="truncate text-sm font-extrabold text-white">{{ tenant?.name || 'لوحة المتجر' }}</div>
-                <div class="mt-1 flex items-center gap-1.5 text-[12px] text-k-300">
+                <div class="mt-1 flex items-center gap-1.5 text-[13px] text-k-300">
                     <span class="truncate font-mono">{{ tenant?.id }}</span>
                     <span class="rounded bg-y-500 px-1.5 py-px font-bold uppercase text-kd-800">{{ tenant?.plan }}</span>
                 </div>
@@ -125,7 +125,7 @@ function logout() {
                 </a>
             </nav>
 
-            <div class="border-t border-white/10 px-3 py-2 text-[12px] text-k-400">
+            <div class="border-t border-white/10 px-3 py-2 text-[13px] text-k-400">
                 {{ tenant?.currency }} · UrcaShop
             </div>
         </aside>
@@ -139,7 +139,7 @@ function logout() {
                         v-for="item in navItems"
                         :key="item.href"
                         :href="item.href"
-                        class="whitespace-nowrap rounded-md px-2 py-1 text-[13px] font-bold"
+                        class="whitespace-nowrap rounded-md px-2 py-1 text-[14px] font-bold"
                         :class="item.match($page.url) ? 'bg-kd-800 text-white' : 'text-k-600'"
                     >
                         {{ item.label }}
@@ -147,7 +147,7 @@ function logout() {
                 </nav>
 
                 <span
-                    class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-bold"
+                    class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-bold"
                     :class="wsConnected ? 'bg-c-50 text-c-700' : 'bg-y-100 text-y-800'"
                 >
                     <i class="size-1.5 rounded-full" :class="wsConnected ? 'animate-pulse bg-c-500' : 'bg-y-500'"></i>
@@ -160,10 +160,10 @@ function logout() {
                         <button
                             type="button"
                             @click="alertsOpen = !alertsOpen"
-                            class="relative inline-flex items-center gap-1.5 rounded-md border border-k-200 bg-k-50 px-2.5 py-1 text-[13px] font-bold text-k-700 hover:bg-k-100"
+                            class="relative inline-flex items-center gap-1.5 rounded-md border border-k-200 bg-k-50 px-2.5 py-1 text-[14px] font-bold text-k-700 hover:bg-k-100"
                         >
                             التنبيهات
-                            <span v-if="liveAlerts.length > 0" class="rounded-full bg-m-500 px-1.5 text-[12px] text-white">
+                            <span v-if="liveAlerts.length > 0" class="rounded-full bg-m-500 px-1.5 text-[13px] text-white">
                                 {{ liveAlerts.length }}
                             </span>
                         </button>
@@ -173,45 +173,45 @@ function logout() {
                             class="absolute end-0 mt-1.5 w-72 rounded-lg border border-k-200 bg-surface p-2 shadow-xl"
                         >
                             <div class="mb-1.5 flex items-center justify-between border-b border-k-100 pb-1.5">
-                                <span class="text-[13px] font-bold">تنبيهات لحظية</span>
+                                <span class="text-[14px] font-bold">تنبيهات لحظية</span>
                                 <button
                                     v-if="liveAlerts.length"
                                     type="button"
                                     @click="liveAlerts = []"
-                                    class="text-[12px] text-k-400 hover:text-k-700"
+                                    class="text-[13px] text-k-400 hover:text-k-700"
                                 >
                                     مسح
                                 </button>
                             </div>
-                            <div v-if="liveAlerts.length === 0" class="py-3 text-center text-[13px] text-k-400">
+                            <div v-if="liveAlerts.length === 0" class="py-3 text-center text-[14px] text-k-400">
                                 لا توجد تنبيهات جديدة
                             </div>
                             <ul v-else class="max-h-60 space-y-1.5 overflow-y-auto">
                                 <li
                                     v-for="alert in liveAlerts"
                                     :key="alert.id"
-                                    class="rounded-md border border-(color:--color-y-300) bg-y-50 p-2 text-[13px]"
+                                    class="rounded-md border border-(color:--color-y-300) bg-y-50 p-2 text-[14px]"
                                 >
                                     <div class="font-bold text-y-900">انخفاض مخزون: {{ alert.product_name }}</div>
                                     <div class="text-y-800">
                                         <code class="font-mono">{{ alert.sku }}</code> — متبقي {{ alert.available }} (الحد
                                         {{ alert.threshold }})
                                     </div>
-                                    <div class="mt-0.5 text-[12px] text-y-700">{{ alert.time }}</div>
+                                    <div class="mt-0.5 text-[13px] text-y-700">{{ alert.time }}</div>
                                 </li>
                             </ul>
                         </div>
                     </div>
 
                     <div class="hidden text-end leading-tight sm:block">
-                        <div class="text-[13px] font-bold">{{ user?.name }}</div>
-                        <div class="text-[12px] text-k-400">{{ user?.role }}</div>
+                        <div class="text-[14px] font-bold">{{ user?.name }}</div>
+                        <div class="text-[13px] text-k-400">{{ user?.role }}</div>
                     </div>
 
                     <button
                         type="button"
                         @click="logout"
-                        class="rounded-md bg-kd-800 px-2.5 py-1 text-[13px] font-bold text-white transition hover:bg-m-500"
+                        class="rounded-md bg-kd-800 px-2.5 py-1 text-[14px] font-bold text-white transition hover:bg-m-500"
                     >
                         خروج
                     </button>
@@ -220,7 +220,7 @@ function logout() {
 
             <div
                 v-if="page.props.platformSupport"
-                class="flex shrink-0 items-center gap-2 bg-m-600 px-3 py-1 text-[13px] font-bold text-white"
+                class="flex shrink-0 items-center gap-2 bg-m-600 px-3 py-1 text-[14px] font-bold text-white"
             >
                 <span>جلسة دعم فني: أنت داخل كمالك المتجر من لوحة المنصة، وكل دخول مسجّل في سجل التدقيق.</span>
                 <button type="button" class="ms-auto rounded bg-white/20 px-2 py-0.5 hover:bg-white/30" @click="logout">إنهاء الجلسة</button>

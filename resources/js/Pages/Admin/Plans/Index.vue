@@ -124,9 +124,9 @@ function remove(p: PlanRow) {
 }
 
 const inputCls = 'w-full rounded-md border border-k-300 bg-surface px-2.5 py-1.5 text-xs focus:border-c-500 focus:outline-none disabled:bg-k-100 disabled:text-k-400';
-const labelCls = 'mb-1 block text-[13px] font-bold text-k-700';
-const errCls = 'mt-0.5 text-[13px] text-m-600';
-const hintCls = 'mt-0.5 text-[13px] text-k-400';
+const labelCls = 'mb-1 block text-[14px] font-bold text-k-700';
+const errCls = 'mt-0.5 text-[14px] text-m-600';
+const hintCls = 'mt-0.5 text-[14px] text-k-400';
 </script>
 
 <template>
@@ -142,7 +142,7 @@ const hintCls = 'mt-0.5 text-[13px] text-k-400';
             <form ref="formEl" novalidate class="overflow-hidden rounded-lg border border-k-200 bg-surface lg:col-span-4" @submit.prevent="submit">
                 <div class="px-4 pt-3 pb-2">
                     <h2 class="text-sm font-extrabold text-k-900">{{ editing ? `تعديل: ${editing.name}` : 'باقة جديدة' }}</h2>
-                    <p v-if="editing?.tenants_count" class="text-[13px] text-y-800">عليها {{ editing.tenants_count }} متجر — التعديل يؤثر عليهم فورًا.</p>
+                    <p v-if="editing?.tenants_count" class="text-[14px] text-y-800">عليها {{ editing.tenants_count }} متجر — التعديل يؤثر عليهم فورًا.</p>
                 </div>
 
                 <Tabs v-model="tab" :tabs="tabs">
@@ -187,7 +187,7 @@ const hintCls = 'mt-0.5 text-[13px] text-k-400';
                                 <div>
                                     <label :class="labelCls">السعر السنوي</label>
                                     <input v-model="form.price_yearly" type="number" min="0" step="0.01" placeholder="2990" :class="inputCls" />
-                                    <button type="button" class="mt-0.5 text-[13px] font-bold text-c-600 hover:underline" @click="suggestYearly">= 10 أشهر (شهران مجانًا)</button>
+                                    <button type="button" class="mt-0.5 text-[14px] font-bold text-c-600 hover:underline" @click="suggestYearly">= 10 أشهر (شهران مجانًا)</button>
                                 </div>
                             </div>
                             <p :class="hintCls">اترك السعر فارغًا لـ «حسب الاتفاق»؛ فواتيرها تُنشأ بحالة «تحتاج مراجعة».</p>
@@ -221,7 +221,7 @@ const hintCls = 'mt-0.5 text-[13px] text-k-400';
                             <label v-for="(label, key) in featureLabels" :key="key" class="flex items-center gap-2 rounded-md border border-k-200 px-2.5 py-1.5 text-xs">
                                 <input v-model="form.features[key]" type="checkbox" class="rounded border-k-300" />
                                 <span class="font-semibold text-k-800">{{ label }}</span>
-                                <span v-if="!enforcedFeatures.includes(String(key))" class="ms-auto rounded bg-k-100 px-1.5 text-[12px] text-k-500">تُفعَّل مع ميزتها لاحقًا</span>
+                                <span v-if="!enforcedFeatures.includes(String(key))" class="ms-auto rounded bg-k-100 px-1.5 text-[13px] text-k-500">تُفعَّل مع ميزتها لاحقًا</span>
                             </label>
                         </div>
                     </template>
@@ -260,10 +260,10 @@ const hintCls = 'mt-0.5 text-[13px] text-k-400';
                             <td class="px-3 py-1.5">
                                 <div class="font-bold text-k-900">{{ p.name }}</div>
                                 <div class="flex items-center gap-1">
-                                    <span class="font-mono text-[12px] text-k-400" dir="ltr">{{ p.key }}</span>
-                                    <span v-if="!p.is_active" class="rounded bg-m-50 px-1 text-[11px] font-bold text-m-700">موقوفة</span>
-                                    <span v-else-if="!p.is_public" class="rounded bg-k-100 px-1 text-[11px] font-bold text-k-500">مخفية</span>
-                                    <span v-if="p.features.payment_gateways" class="rounded bg-c-50 px-1 text-[11px] font-bold text-c-700">بوابات دفع</span>
+                                    <span class="font-mono text-[13px] text-k-400" dir="ltr">{{ p.key }}</span>
+                                    <span v-if="!p.is_active" class="rounded bg-m-50 px-1 text-[12px] font-bold text-m-700">موقوفة</span>
+                                    <span v-else-if="!p.is_public" class="rounded bg-k-100 px-1 text-[12px] font-bold text-k-500">مخفية</span>
+                                    <span v-if="p.features.payment_gateways" class="rounded bg-c-50 px-1 text-[12px] font-bold text-c-700">بوابات دفع</span>
                                 </div>
                             </td>
                             <td class="px-3 py-1.5 text-end tabular-nums">{{ p.price_monthly === null ? 'حسب الاتفاق' : money(p.price_monthly) }}</td>

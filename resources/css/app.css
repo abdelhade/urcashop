@@ -135,6 +135,13 @@
     --color-y-900: #fbe681;
 }
 
+/* Dashboard / admin panels: one step larger type than the storefront (+1px). */
+.dash-scale {
+    --text-xs: 0.875rem;
+    --text-sm: 1rem;
+    --text-base: 1.125rem;
+}
+
 /* Keeps the light-mode neutral palette inside dark mode (used on the dark sidebars). */
 .dark .k-fixed {
     --color-k-50: #f6f6f7;

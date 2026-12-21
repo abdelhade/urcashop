@@ -22,6 +22,8 @@ use Inertia\Response as InertiaResponse;
 
 class ProductController extends Controller
 {
+    private const MAX_IMAGES = 5;
+
     public function index(Request $request): InertiaResponse
     {
         /** @var Tenant $currentTenant */
@@ -323,13 +325,25 @@ class ProductController extends Controller
             'variants.*.compare_at_price' => ['nullable', 'numeric', 'min:0'],
             'variants.*.stock' => ['required', 'integer', 'min:0'],
             'variants.*.low_stock_threshold' => ['nullable', 'integer', 'min:0'],
-            'image_urls' => ['nullable', 'array'],
+            'image_urls' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
             'image_urls.*' => ['nullable', 'string', 'max:500'],
-            'uploaded_images' => ['nullable', 'array'],
+            'uploaded_images' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
             'uploaded_images.*' => ['image', 'max:4096'],
         ];
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'image_urls.max' => 'الحد الأقصى '.self::MAX_IMAGES.' صور للمنتج.',
+            'uploaded_images.max' => 'الحد الأقصى '.self::MAX_IMAGES.' صور للمنتج.',
+        ]);
+
+        $totalImages = count(array_filter($validated['image_urls'] ?? []))
+            + count($request->file('uploaded_images') ?? []);
+
+        if ($totalImages > self::MAX_IMAGES) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'uploaded_images' => 'الحد الأقصى '.self::MAX_IMAGES.' صور للمنتج (الروابط + المرفوعة).',
+            ]);
+        }
 
         foreach ($validated['variants'] as $index => $variantInput) {
             $ignoreVariantId = $variantInput['id'] ?? null;

@@ -46,7 +46,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         <div class="flex flex-wrap items-center gap-2">
             <div class="me-auto">
                 <h1 class="text-base font-extrabold leading-tight text-k-900">الطلبات</h1>
-                <p class="text-[13px] text-k-500">إدارة الحالات (تأكيد، تجهيز، شحن) تصل في M3</p>
+                <p class="text-[14px] text-k-500">إدارة الحالات (تأكيد، تجهيز، شحن) تصل في M3</p>
             </div>
             <form class="flex flex-wrap items-center gap-1.5" @submit.prevent="apply()">
                 <input v-model="search" type="search" placeholder="رقم الطلب، الاسم أو الهاتف…" :class="[inputCls, 'w-52']" />
@@ -61,7 +61,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         <div class="flex flex-wrap gap-1.5">
             <button
                 type="button"
-                :class="['rounded-full px-3 py-1 text-[13px] font-bold', !filters.status ? 'bg-c-500 text-white' : 'bg-surface text-k-600 hover:bg-k-200']"
+                :class="['rounded-full px-3 py-1 text-[14px] font-bold', !filters.status ? 'bg-c-500 text-white' : 'bg-surface text-k-600 hover:bg-k-200']"
                 @click="apply('')"
             >
                 الكل <span class="opacity-70">{{ total }}</span>
@@ -70,7 +70,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                 v-for="(label, key) in statusLabels"
                 :key="key"
                 type="button"
-                :class="['rounded-full px-3 py-1 text-[13px] font-bold', filters.status === key ? 'bg-c-500 text-white' : 'bg-surface text-k-600 hover:bg-k-200']"
+                :class="['rounded-full px-3 py-1 text-[14px] font-bold', filters.status === key ? 'bg-c-500 text-white' : 'bg-surface text-k-600 hover:bg-k-200']"
                 @click="apply(String(key))"
             >
                 {{ label }} <span class="opacity-70">{{ statusCounts[key] ?? 0 }}</span>
@@ -80,7 +80,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-k-200 bg-surface">
             <div class="min-h-0 flex-1 overflow-auto">
                 <table class="w-full text-xs">
-                    <thead class="sticky top-0 bg-k-50 text-[13px] text-k-500">
+                    <thead class="sticky top-0 bg-k-50 text-[14px] text-k-500">
                         <tr>
                             <th class="px-3 py-2 text-start font-semibold">الطلب</th>
                             <th class="px-3 py-2 text-start font-semibold">العميل</th>
@@ -98,19 +98,19 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                             </td>
                             <td class="px-3 py-2">
                                 <div class="font-semibold text-k-800">{{ o.customer_name }}</div>
-                                <div class="text-[13px] text-k-500" dir="ltr">{{ o.customer_phone }}</div>
+                                <div class="text-[14px] text-k-500" dir="ltr">{{ o.customer_phone }}</div>
                             </td>
                             <td class="px-3 py-2">
-                                <span :class="['rounded-full px-2 py-0.5 text-[12px] font-bold', statusClass(o.status)]">{{ o.status_label }}</span>
+                                <span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', statusClass(o.status)]">{{ o.status_label }}</span>
                             </td>
                             <td class="px-3 py-2">
                                 <div class="text-k-700">{{ methodLabels[o.payment_method] ?? o.payment_method }}</div>
-                                <div :class="['text-[12px] font-bold', o.payment_status === 'paid' ? 'text-c-700' : o.payment_status === 'failed' ? 'text-m-600' : 'text-k-400']">
+                                <div :class="['text-[13px] font-bold', o.payment_status === 'paid' ? 'text-c-700' : o.payment_status === 'failed' ? 'text-m-600' : 'text-k-400']">
                                     {{ o.payment_status === 'paid' ? 'مدفوع' : o.payment_status === 'failed' ? 'فشل' : 'غير مدفوع' }}
                                 </div>
                             </td>
                             <td class="px-3 py-2 tabular-nums">{{ o.items_count }}</td>
-                            <td class="px-3 py-2 text-end font-bold tabular-nums">{{ o.total }} <span class="text-[12px] text-k-400">{{ o.currency }}</span></td>
+                            <td class="px-3 py-2 text-end font-bold tabular-nums">{{ o.total }} <span class="text-[13px] text-k-400">{{ o.currency }}</span></td>
                             <td class="px-3 py-2 text-k-500">{{ when(o.created_at) }}</td>
                         </tr>
                         <tr v-if="!orders.data.length">
@@ -119,7 +119,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                     </tbody>
                 </table>
             </div>
-            <div v-if="orders.total" class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[13px] text-k-500">
+            <div v-if="orders.total" class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500">
                 <span>عرض {{ orders.from }}–{{ orders.to }} من {{ orders.total }}</span>
                 <nav v-if="orders.links.length > 3" class="flex flex-wrap items-center gap-1" dir="ltr">
                     <template v-for="(l, i) in orders.links" :key="i">

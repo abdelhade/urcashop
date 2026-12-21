@@ -96,7 +96,7 @@ function onKeydown(event: KeyboardEvent, i: number) {
                 <span
                     v-if="numbered"
                     :class="[
-                        'flex size-4 items-center justify-center rounded-full text-[12px]',
+                        'flex size-4 items-center justify-center rounded-full text-[13px]',
                         tab.key === modelValue ? 'bg-c-500 text-white' : 'bg-k-200 text-k-600',
                     ]"
                 >
@@ -105,7 +105,7 @@ function onKeydown(event: KeyboardEvent, i: number) {
                 {{ tab.label }}
                 <span
                     v-if="tab.errors"
-                    class="flex min-w-4 items-center justify-center rounded-full bg-m-500 px-1 text-[12px] text-white"
+                    class="flex min-w-4 items-center justify-center rounded-full bg-m-500 px-1 text-[13px] text-white"
                     :title="`${tab.errors} أخطاء في هذا التاب`"
                 >
                     {{ tab.errors }}

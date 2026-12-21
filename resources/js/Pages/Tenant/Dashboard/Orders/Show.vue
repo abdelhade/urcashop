@@ -50,9 +50,9 @@ const h2 = 'mb-2 text-xs font-extrabold text-k-900';
         <div class="flex flex-wrap items-center gap-2">
             <Link href="/dashboard/orders" class="text-xs font-bold text-k-500 hover:text-k-900">→ الطلبات</Link>
             <h1 class="text-base font-extrabold text-k-900" dir="ltr">{{ order.number }}</h1>
-            <span :class="['rounded-full px-2 py-0.5 text-[12px] font-bold', orderStatusClass(order.status)]">{{ order.status_label }}</span>
-            <span class="text-[13px] text-k-500">{{ when(order.created_at) }}</span>
-            <a :href="`/orders/${order.token}`" target="_blank" class="ms-auto rounded-md border border-k-200 bg-surface px-3 py-1 text-[13px] font-bold text-k-700 hover:bg-k-50">
+            <span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', orderStatusClass(order.status)]">{{ order.status_label }}</span>
+            <span class="text-[14px] text-k-500">{{ when(order.created_at) }}</span>
+            <a :href="`/orders/${order.token}`" target="_blank" class="ms-auto rounded-md border border-k-200 bg-surface px-3 py-1 text-[14px] font-bold text-k-700 hover:bg-k-50">
                 صفحة العميل ↗
             </a>
         </div>
@@ -62,7 +62,7 @@ const h2 = 'mb-2 text-xs font-extrabold text-k-900';
                 <div :class="card">
                     <h2 :class="h2">المنتجات</h2>
                     <table class="w-full text-xs">
-                        <thead class="text-[13px] text-k-500">
+                        <thead class="text-[14px] text-k-500">
                             <tr>
                                 <th class="py-1 text-start font-semibold">المنتج</th>
                                 <th class="py-1 text-start font-semibold">SKU</th>
@@ -77,7 +77,7 @@ const h2 = 'mb-2 text-xs font-extrabold text-k-900';
                                     <span class="font-semibold text-k-900">{{ item.product_name }}</span>
                                     <span v-if="!isDefault(item.variant_title)" class="text-k-500"> · {{ item.variant_title }}</span>
                                 </td>
-                                <td class="py-1.5 font-mono text-[13px] text-k-500" dir="ltr">{{ item.sku }}</td>
+                                <td class="py-1.5 font-mono text-[14px] text-k-500" dir="ltr">{{ item.sku }}</td>
                                 <td class="py-1.5 text-end tabular-nums">{{ item.unit_price }}</td>
                                 <td class="py-1.5 text-end tabular-nums">{{ item.quantity }}</td>
                                 <td class="py-1.5 text-end font-bold tabular-nums">{{ item.line_total }}</td>
@@ -100,8 +100,8 @@ const h2 = 'mb-2 text-xs font-extrabold text-k-900';
                             <div>
                                 <span v-if="h.from" class="text-k-500">{{ h.from }} ← </span>
                                 <span class="font-bold text-k-900">{{ h.to }}</span>
-                                <span class="text-[13px] text-k-400"> · {{ when(h.at) }}<template v-if="h.user"> · {{ h.user }}</template></span>
-                                <p v-if="h.note" class="text-[13px] text-k-500">{{ h.note }}</p>
+                                <span class="text-[14px] text-k-400"> · {{ when(h.at) }}<template v-if="h.user"> · {{ h.user }}</template></span>
+                                <p v-if="h.note" class="text-[14px] text-k-500">{{ h.note }}</p>
                             </div>
                         </li>
                     </ol>
@@ -128,7 +128,7 @@ const h2 = 'mb-2 text-xs font-extrabold text-k-900';
                         <span :class="['font-bold', order.payment_status === 'paid' ? 'text-c-700' : 'text-k-500']">{{ paymentStatusLabel(order.payment_status) }}</span>
                     </div>
                     <ul class="space-y-1.5">
-                        <li v-for="p in order.payments" :key="p.id" class="rounded-md bg-k-50 p-2 text-[13px]">
+                        <li v-for="p in order.payments" :key="p.id" class="rounded-md bg-k-50 p-2 text-[14px]">
                             <div class="flex justify-between">
                                 <span class="font-bold uppercase">{{ p.gateway }}</span>
                                 <span :class="p.status === 'paid' ? 'font-bold text-c-700' : p.status === 'failed' ? 'font-bold text-m-600' : 'text-k-500'">{{ paymentStatusLabel(p.status) }}</span>
@@ -144,13 +144,13 @@ const h2 = 'mb-2 text-xs font-extrabold text-k-900';
 
                 <div v-if="order.reservations.length" :class="card">
                     <h2 :class="h2">حجز المخزون</h2>
-                    <ul class="space-y-1 text-[13px]">
+                    <ul class="space-y-1 text-[14px]">
                         <li v-for="r in order.reservations" :key="r.id" class="flex justify-between">
                             <span class="text-k-600"><span class="font-mono" dir="ltr">{{ skuFor(r.product_variant_id) }}</span> × {{ r.quantity }}</span>
                             <span class="font-bold">{{ RESERVATION_LABELS[r.status] ?? r.status }}</span>
                         </li>
                     </ul>
-                    <p v-if="order.status === 'pending_payment' && order.reserved_until" class="mt-1.5 text-[13px] text-y-800">ينتهي الحجز {{ when(order.reserved_until) }}</p>
+                    <p v-if="order.status === 'pending_payment' && order.reserved_until" class="mt-1.5 text-[14px] text-y-800">ينتهي الحجز {{ when(order.reserved_until) }}</p>
                 </div>
             </div>
         </div>

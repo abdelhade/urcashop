@@ -93,9 +93,9 @@ function remove(zone: Zone) {
 }
 
 const inputCls = 'w-full rounded-md border border-k-300 bg-surface px-2.5 py-1.5 text-xs focus:border-c-500 focus:outline-none';
-const labelCls = 'mb-1 block text-[13px] font-bold text-k-700';
-const errCls = 'mt-0.5 text-[13px] text-m-600';
-const hintCls = 'mt-0.5 text-[13px] text-k-400';
+const labelCls = 'mb-1 block text-[14px] font-bold text-k-700';
+const errCls = 'mt-0.5 text-[14px] text-m-600';
+const hintCls = 'mt-0.5 text-[14px] text-k-400';
 </script>
 
 <template>
@@ -192,7 +192,7 @@ const hintCls = 'mt-0.5 text-[13px] text-k-400';
                             <td class="px-3 py-1.5 text-center">
                                 <button
                                     type="button"
-                                    :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', z.is_active ? 'bg-c-50 text-c-700' : 'bg-k-100 text-k-500']"
+                                    :class="['rounded-full px-2 py-0.5 text-[14px] font-bold', z.is_active ? 'bg-c-50 text-c-700' : 'bg-k-100 text-k-500']"
                                     @click="toggle(z)"
                                 >
                                     {{ z.is_active ? 'متاحة' : 'موقوفة' }}

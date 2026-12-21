@@ -61,16 +61,16 @@ const signupTotals = computed(() => props.charts.signups.reduce((acc, p) => ({ a
     <AdminLayout>
         <div class="flex items-center gap-2">
             <h1 class="text-base font-extrabold text-k-900">نظرة عامة على المنصة</h1>
-            <Link href="/admin/invoices" class="ms-auto rounded-md border border-k-300 bg-surface px-3 py-1 text-[13px] font-bold text-k-700 hover:bg-k-50">الفواتير</Link>
-            <Link href="/admin/tenants" class="rounded-md bg-c-500 px-3 py-1 text-[13px] font-bold text-white hover:bg-c-600">إدارة المتاجر</Link>
+            <Link href="/admin/invoices" class="ms-auto rounded-md border border-k-300 bg-surface px-3 py-1 text-[14px] font-bold text-k-700 hover:bg-k-50">الفواتير</Link>
+            <Link href="/admin/tenants" class="rounded-md bg-c-500 px-3 py-1 text-[14px] font-bold text-white hover:bg-c-600">إدارة المتاجر</Link>
         </div>
 
         <section class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
             <div v-for="kpi in kpis" :key="kpi.label" class="relative overflow-hidden rounded-lg border border-k-200 bg-surface px-3 py-2">
                 <span class="absolute inset-x-0 top-0 h-0.5" :class="kpi.bar"></span>
-                <div class="text-[13px] font-semibold text-k-500">{{ kpi.label }}</div>
+                <div class="text-[14px] font-semibold text-k-500">{{ kpi.label }}</div>
                 <div class="mt-0.5 text-xl font-extrabold leading-none tabular-nums" :class="kpi.text">{{ kpi.value }}</div>
-                <div class="mt-1 truncate text-[12px] text-k-400">{{ kpi.sub }}</div>
+                <div class="mt-1 truncate text-[13px] text-k-400">{{ kpi.sub }}</div>
             </div>
         </section>
 
@@ -78,7 +78,7 @@ const signupTotals = computed(() => props.charts.signups.reduce((acc, p) => ({ a
             <div class="flex min-h-[15rem] flex-col rounded-lg border border-k-200 bg-surface p-3 lg:col-span-6">
                 <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-xs font-extrabold">التسجيلات والإلغاءات — آخر 30 يومًا</h2>
-                    <div class="flex items-center gap-3 text-[12px] text-k-500">
+                    <div class="flex items-center gap-3 text-[13px] text-k-500">
                         <span class="flex items-center gap-1"><i class="inline-block size-2 rounded-full bg-c-500"></i>متاجر جديدة <b class="text-k-800">{{ signupTotals.a }}</b></span>
                         <span class="flex items-center gap-1"><i class="inline-block size-2 rounded-full bg-m-500"></i>إلغاءات <b class="text-k-800">{{ signupTotals.b }}</b></span>
                     </div>
@@ -101,18 +101,18 @@ const signupTotals = computed(() => props.charts.signups.reduce((acc, p) => ({ a
             <div class="overflow-hidden rounded-lg border border-k-200 bg-surface lg:col-span-5">
                 <div class="flex items-center justify-between border-b border-k-100 px-3 py-2">
                     <h2 class="text-xs font-extrabold">أحدث المتاجر</h2>
-                    <Link href="/admin/tenants" class="text-[13px] font-bold text-c-600 hover:underline">الكل</Link>
+                    <Link href="/admin/tenants" class="text-[14px] font-bold text-c-600 hover:underline">الكل</Link>
                 </div>
                 <ul class="divide-y divide-k-100 text-xs">
                     <li v-for="t in recentTenants" :key="t.id">
                         <Link :href="`/admin/tenants/${t.id}`" class="flex items-center gap-2 px-3 py-1.5 hover:bg-k-50">
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-bold text-k-900">{{ t.name }}</span>
-                                <span class="font-mono text-[12px] text-k-400" dir="ltr">{{ t.id }}</span>
+                                <span class="font-mono text-[13px] text-k-400" dir="ltr">{{ t.id }}</span>
                             </span>
-                            <span class="rounded bg-y-100 px-1.5 text-[12px] font-bold uppercase text-k-700">{{ t.plan }}</span>
-                            <span :class="['rounded-full px-2 py-0.5 text-[12px] font-bold', tenantStatusClass(t.status)]">{{ statusLabels[t.status] ?? t.status }}</span>
-                            <span class="w-20 text-end text-[12px] text-k-400">{{ dateOnly(t.created_at) }}</span>
+                            <span class="rounded bg-y-100 px-1.5 text-[13px] font-bold uppercase text-k-700">{{ t.plan }}</span>
+                            <span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', tenantStatusClass(t.status)]">{{ statusLabels[t.status] ?? t.status }}</span>
+                            <span class="w-20 text-end text-[13px] text-k-400">{{ dateOnly(t.created_at) }}</span>
                         </Link>
                     </li>
                     <li v-if="!recentTenants.length" class="px-3 py-6 text-center text-k-400">لا توجد متاجر بعد.</li>
@@ -122,14 +122,14 @@ const signupTotals = computed(() => props.charts.signups.reduce((acc, p) => ({ a
             <div class="overflow-hidden rounded-lg border border-k-200 bg-surface lg:col-span-7">
                 <div class="flex items-center justify-between border-b border-k-100 px-3 py-2">
                     <h2 class="text-xs font-extrabold">آخر إجراءات المديرين</h2>
-                    <Link href="/admin/audit" class="text-[13px] font-bold text-c-600 hover:underline">سجل التدقيق</Link>
+                    <Link href="/admin/audit" class="text-[14px] font-bold text-c-600 hover:underline">سجل التدقيق</Link>
                 </div>
                 <ul class="divide-y divide-k-100 text-xs">
                     <li v-for="l in recentAudit" :key="l.id" class="flex items-center gap-2 px-3 py-1.5">
-                        <span class="shrink-0 rounded bg-k-100 px-1.5 py-0.5 text-[12px] font-bold text-k-700">{{ l.action_label }}</span>
+                        <span class="shrink-0 rounded bg-k-100 px-1.5 py-0.5 text-[13px] font-bold text-k-700">{{ l.action_label }}</span>
                         <span class="min-w-0 flex-1 truncate text-k-700">{{ l.description }}</span>
-                        <Link v-if="l.tenant_id" :href="`/admin/tenants/${l.tenant_id}`" class="font-mono text-[12px] text-c-700 hover:underline" dir="ltr">{{ l.tenant_id }}</Link>
-                        <span class="w-24 shrink-0 text-end text-[12px] text-k-400">{{ dateTime(l.at) }}</span>
+                        <Link v-if="l.tenant_id" :href="`/admin/tenants/${l.tenant_id}`" class="font-mono text-[13px] text-c-700 hover:underline" dir="ltr">{{ l.tenant_id }}</Link>
+                        <span class="w-24 shrink-0 text-end text-[13px] text-k-400">{{ dateTime(l.at) }}</span>
                     </li>
                     <li v-if="!recentAudit.length" class="px-3 py-6 text-center text-k-400">لا توجد إجراءات مسجلة بعد.</li>
                 </ul>

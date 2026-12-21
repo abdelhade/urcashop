@@ -33,7 +33,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         <div class="flex flex-wrap items-center gap-2">
             <div class="me-auto">
                 <h1 class="text-base font-extrabold text-k-900">سجل التدقيق</h1>
-                <p class="text-[13px] text-k-500">كل إجراءات مديري المنصة والمهام المجدولة — للقراءة فقط</p>
+                <p class="text-[14px] text-k-500">كل إجراءات مديري المنصة والمهام المجدولة — للقراءة فقط</p>
             </div>
             <form class="flex flex-wrap items-center gap-1.5" @submit.prevent="apply">
                 <select v-model="action" :class="inputCls" @change="apply">
@@ -48,7 +48,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-k-200 bg-surface">
             <div class="min-h-0 flex-1 overflow-auto">
                 <table class="w-full text-xs">
-                    <thead class="sticky top-0 bg-k-50 text-[13px] text-k-500">
+                    <thead class="sticky top-0 bg-k-50 text-[14px] text-k-500">
                         <tr>
                             <th class="px-3 py-2 text-start font-semibold">الوقت</th>
                             <th class="px-3 py-2 text-start font-semibold">الإجراء</th>
@@ -61,14 +61,14 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                     <tbody class="divide-y divide-k-100">
                         <tr v-for="l in logs.data" :key="l.id" class="hover:bg-k-50/70">
                             <td class="whitespace-nowrap px-3 py-1.5 text-k-500">{{ dateTime(l.at) }}</td>
-                            <td class="px-3 py-1.5"><span class="rounded bg-k-100 px-1.5 py-0.5 text-[12px] font-bold text-k-700">{{ l.action_label }}</span></td>
+                            <td class="px-3 py-1.5"><span class="rounded bg-k-100 px-1.5 py-0.5 text-[13px] font-bold text-k-700">{{ l.action_label }}</span></td>
                             <td class="px-3 py-1.5 text-k-700">{{ l.description }}</td>
                             <td class="px-3 py-1.5">
-                                <Link v-if="l.tenant_id" :href="`/admin/tenants/${l.tenant_id}`" class="font-mono text-[13px] text-c-700 hover:underline" dir="ltr">{{ l.tenant_id }}</Link>
+                                <Link v-if="l.tenant_id" :href="`/admin/tenants/${l.tenant_id}`" class="font-mono text-[14px] text-c-700 hover:underline" dir="ltr">{{ l.tenant_id }}</Link>
                                 <span v-else class="text-k-300">—</span>
                             </td>
                             <td class="px-3 py-1.5 text-k-600">{{ l.user }}</td>
-                            <td class="px-3 py-1.5 font-mono text-[12px] text-k-400" dir="ltr">{{ l.ip ?? '—' }}</td>
+                            <td class="px-3 py-1.5 font-mono text-[13px] text-k-400" dir="ltr">{{ l.ip ?? '—' }}</td>
                         </tr>
                         <tr v-if="!logs.data.length">
                             <td colspan="6" class="px-3 py-10 text-center text-k-500">لا توجد سجلات.</td>
@@ -76,7 +76,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                     </tbody>
                 </table>
             </div>
-            <div v-if="logs.total" class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[13px] text-k-500">
+            <div v-if="logs.total" class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500">
                 <span>عرض {{ logs.from }}–{{ logs.to }} من {{ logs.total }}</span>
                 <nav v-if="logs.links.length > 3" class="flex flex-wrap items-center gap-1" dir="ltr">
                     <template v-for="(l, i) in logs.links" :key="i">

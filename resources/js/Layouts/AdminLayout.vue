@@ -22,7 +22,7 @@ function logout() {
 </script>
 
 <template>
-    <div class="flex h-screen overflow-hidden bg-k-100 text-k-800">
+    <div class="dash-scale flex h-screen overflow-hidden bg-k-100 text-k-800">
         <aside class="k-fixed hidden w-44 shrink-0 flex-col bg-kd-900 text-k-100 lg:flex">
             <div class="flex h-1">
                 <span class="flex-1 bg-c-500"></span>
@@ -33,7 +33,7 @@ function logout() {
 
             <div class="border-b border-white/10 px-3 py-3">
                 <div class="text-sm font-extrabold text-white">UrcaShop</div>
-                <div class="mt-1 inline-block rounded bg-m-500 px-1.5 py-px text-[12px] font-bold text-white">لوحة المنصة</div>
+                <div class="mt-1 inline-block rounded bg-m-500 px-1.5 py-px text-[13px] font-bold text-white">لوحة المنصة</div>
             </div>
 
             <nav class="flex-1 space-y-0.5 p-2">
@@ -54,7 +54,7 @@ function logout() {
                 </a>
             </nav>
 
-            <div class="border-t border-white/10 px-3 py-2 text-[12px] text-k-400">super_admin · Central DB</div>
+            <div class="border-t border-white/10 px-3 py-2 text-[13px] text-k-400">super_admin · Central DB</div>
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col">
@@ -64,7 +64,7 @@ function logout() {
                         v-for="item in navItems"
                         :key="item.href"
                         :href="item.href"
-                        class="whitespace-nowrap rounded-md px-2 py-1 text-[13px] font-bold"
+                        class="whitespace-nowrap rounded-md px-2 py-1 text-[14px] font-bold"
                         :class="item.match($page.url) ? 'bg-kd-800 text-white' : 'text-k-600'"
                     >
                         {{ item.label }}
@@ -74,10 +74,10 @@ function logout() {
                 <div class="ms-auto flex items-center gap-2">
                     <ThemeToggle />
                     <div class="hidden text-end leading-tight sm:block">
-                        <div class="text-[13px] font-bold">{{ user?.name }}</div>
-                        <div class="text-[12px] text-k-400" dir="ltr">{{ user?.email }}</div>
+                        <div class="text-[14px] font-bold">{{ user?.name }}</div>
+                        <div class="text-[13px] text-k-400" dir="ltr">{{ user?.email }}</div>
                     </div>
-                    <button type="button" class="rounded-md bg-kd-800 px-2.5 py-1 text-[13px] font-bold text-white transition hover:bg-m-500" @click="logout">خروج</button>
+                    <button type="button" class="rounded-md bg-kd-800 px-2.5 py-1 text-[14px] font-bold text-white transition hover:bg-m-500" @click="logout">خروج</button>
                 </div>
             </header>
 

@@ -129,7 +129,7 @@ const inputCls =
         <div class="flex flex-wrap items-center gap-2">
             <div class="ms-0 me-auto">
                 <h1 class="text-base font-extrabold leading-tight text-k-900">المنتجات والمخزون</h1>
-                <p class="text-[13px] text-k-500">
+                <p class="text-[14px] text-k-500">
                     الباقة {{ planUsage.plan_name }} —
                     <strong>{{ planUsage.used }}</strong>
                     <template v-if="planUsage.limit !== null"> / {{ planUsage.limit }} منتج</template>
@@ -165,7 +165,7 @@ const inputCls =
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-k-200 bg-surface">
             <div class="min-h-0 flex-1 overflow-auto">
                 <table class="w-full text-xs">
-                    <thead class="sticky top-0 z-10 bg-k-50 text-[13px] text-k-500">
+                    <thead class="sticky top-0 z-10 bg-k-50 text-[14px] text-k-500">
                         <tr class="text-start">
                             <th class="px-3 py-2 text-start font-semibold">المنتج</th>
                             <th class="px-3 py-2 text-start font-semibold">الحالة</th>
@@ -180,14 +180,14 @@ const inputCls =
                             <td class="px-3 py-1.5">
                                 <div class="flex items-center gap-2">
                                     <div
-                                        class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-k-100 text-[11px] text-k-400"
+                                        class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-k-100 text-[12px] text-k-400"
                                     >
                                         <img v-if="p.primary_image" :src="p.primary_image.url" :alt="p.name" class="h-full w-full object-cover" />
                                         <span v-else>—</span>
                                     </div>
                                     <div class="min-w-0">
                                         <div class="truncate font-bold text-k-900">{{ p.name }}</div>
-                                        <div class="truncate text-[13px] text-k-500">
+                                        <div class="truncate text-[14px] text-k-500">
                                             {{ p.category?.name || 'بدون تصنيف' }}
                                             <template v-if="p.status === 'active'">
                                                 ·
@@ -198,7 +198,7 @@ const inputCls =
                                 </div>
                             </td>
                             <td class="px-3 py-1.5">
-                                <span :class="['rounded-full px-2 py-0.5 text-[12px] font-bold', statusLabel(p.status).cls]">
+                                <span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', statusLabel(p.status).cls]">
                                     {{ statusLabel(p.status).text }}
                                 </span>
                             </td>
@@ -217,7 +217,7 @@ const inputCls =
                                         class="flex items-center gap-1 rounded-md border border-k-200 bg-k-50 py-0.5 ps-2 pe-0.5"
                                         @submit.prevent="saveQuickStock(v.id)"
                                     >
-                                        <span class="max-w-[7rem] truncate text-[13px] text-k-600" :title="`${v.title} · ${v.sku}`">
+                                        <span class="max-w-[7rem] truncate text-[14px] text-k-600" :title="`${v.title} · ${v.sku}`">
                                             {{ v.title === 'Default' || v.title === 'افتراضي' ? v.sku : v.title }}
                                         </span>
                                         <input
@@ -235,7 +235,7 @@ const inputCls =
                                         />
                                         <button
                                             type="submit"
-                                            class="rounded bg-kd-800 px-1.5 py-0.5 text-[12px] font-bold text-white hover:bg-kd-900"
+                                            class="rounded bg-kd-800 px-1.5 py-0.5 text-[13px] font-bold text-white hover:bg-kd-900"
                                             :disabled="quickStocks[v.id] === v.stock"
                                             :class="{ 'opacity-30': quickStocks[v.id] === v.stock }"
                                         >
@@ -245,13 +245,13 @@ const inputCls =
                                 </div>
                             </td>
                             <td class="whitespace-nowrap px-3 py-1.5 text-end">
-                                <Link :href="`/dashboard/products/${p.id}/edit`" class="rounded border border-k-200 px-2 py-0.5 text-[13px] font-semibold text-k-700 hover:bg-k-100">
+                                <Link :href="`/dashboard/products/${p.id}/edit`" class="rounded border border-k-200 px-2 py-0.5 text-[14px] font-semibold text-k-700 hover:bg-k-100">
                                     تعديل
                                 </Link>
                                 <button
                                     v-if="p.status !== 'archived'"
                                     type="button"
-                                    class="ms-1 rounded border border-m-200 px-2 py-0.5 text-[13px] font-semibold text-m-600 hover:bg-m-50"
+                                    class="ms-1 rounded border border-m-200 px-2 py-0.5 text-[14px] font-semibold text-m-600 hover:bg-m-50"
                                     @click="archiveProduct(p)"
                                 >
                                     أرشفة
@@ -267,7 +267,7 @@ const inputCls =
 
             <div
                 v-if="products.total"
-                class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[13px] text-k-500"
+                class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500"
             >
                 <span>عرض {{ products.from }}–{{ products.to }} من {{ products.total }}</span>
                 <nav v-if="products.links.length > 3" class="flex flex-wrap items-center gap-1" dir="ltr">

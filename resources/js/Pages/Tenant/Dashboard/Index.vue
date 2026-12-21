@@ -102,7 +102,7 @@ watch(
 );
 
 const inputCls = 'w-full rounded-md border border-k-300 bg-surface px-2.5 py-1.5 text-xs focus:border-c-500 focus:outline-none';
-const labelCls = 'mb-1 block text-[13px] font-bold text-k-700';
+const labelCls = 'mb-1 block text-[14px] font-bold text-k-700';
 
 async function saveSettings() {
     if (await revealFirstInvalid(settingsEl.value, (key) => (settingsTab.value = key))) {
@@ -208,12 +208,12 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div class="min-w-0">
                     <h1 class="text-base font-extrabold leading-tight">لوحة التحكم</h1>
-                    <p class="text-[13px] text-k-500">
+                    <p class="text-[14px] text-k-500">
                         {{ planInfo.name }} · عمولة شهرية {{ (planInfo.commission_rate * 100).toFixed(0) }}%
                     </p>
                 </div>
 
-                <div v-if="stats.products_limit !== null" class="flex items-center gap-2 text-[13px] text-k-500">
+                <div v-if="stats.products_limit !== null" class="flex items-center gap-2 text-[14px] text-k-500">
                     <span>استهلاك الباقة</span>
                     <div class="h-1.5 w-28 overflow-hidden rounded-full bg-k-200">
                         <div
@@ -229,13 +229,13 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                     <button
                         type="button"
                         @click="showSettings = true"
-                        class="rounded-md border border-k-300 bg-surface px-3 py-1 text-[13px] font-bold text-k-700 hover:bg-k-50"
+                        class="rounded-md border border-k-300 bg-surface px-3 py-1 text-[14px] font-bold text-k-700 hover:bg-k-50"
                     >
                         إعدادات المتجر
                     </button>
                     <Link
                         href="/dashboard/products/create"
-                        class="rounded-md bg-c-500 px-3 py-1 text-[13px] font-bold text-white shadow-sm hover:bg-c-600"
+                        class="rounded-md bg-c-500 px-3 py-1 text-[14px] font-bold text-white shadow-sm hover:bg-c-600"
                     >
                         + منتج جديد
                     </Link>
@@ -250,9 +250,9 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                     class="relative overflow-hidden rounded-lg border border-k-200 bg-surface px-3 py-2"
                 >
                     <span class="absolute inset-x-0 top-0 h-0.5" :class="kpi.bar"></span>
-                    <div class="text-[13px] font-semibold text-k-500">{{ kpi.label }}</div>
+                    <div class="text-[14px] font-semibold text-k-500">{{ kpi.label }}</div>
                     <div class="mt-0.5 text-xl font-extrabold leading-none" :class="kpi.text">{{ kpi.value }}</div>
-                    <div class="mt-1 truncate text-[12px] text-k-400">{{ kpi.sub }}</div>
+                    <div class="mt-1 truncate text-[13px] text-k-400">{{ kpi.sub }}</div>
                 </div>
             </section>
 
@@ -261,7 +261,7 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                 <div class="flex min-h-[15rem] flex-col rounded-lg border border-k-200 bg-surface p-3 lg:col-span-6">
                     <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
                         <h2 class="text-xs font-extrabold">حركة المخزون — آخر 14 يومًا</h2>
-                        <div class="flex items-center gap-3 text-[12px] text-k-500">
+                        <div class="flex items-center gap-3 text-[13px] text-k-500">
                             <span class="flex items-center gap-1">
                                 <i class="inline-block size-2 rounded-full bg-c-500"></i>وارد <b class="text-k-800">{{ totals.in }}</b>
                             </span>
@@ -295,14 +295,14 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                 <div class="flex min-h-[13rem] flex-col rounded-lg border border-k-200 bg-surface p-3 lg:col-span-6">
                     <div class="mb-1 flex items-center justify-between">
                         <h2 class="text-xs font-extrabold">منتجات قاربت على النفاد</h2>
-                        <Link href="/dashboard/products" class="text-[13px] font-bold text-c-600 hover:underline">إدارة المخزون ←</Link>
+                        <Link href="/dashboard/products" class="text-[14px] font-bold text-c-600 hover:underline">إدارة المخزون ←</Link>
                     </div>
 
-                    <div v-if="lowStockVariants.length === 0" class="flex flex-1 items-center justify-center text-[13px] text-k-400">
+                    <div v-if="lowStockVariants.length === 0" class="flex flex-1 items-center justify-center text-[14px] text-k-400">
                         جميع المنتجات ضمن حدود المخزون الآمنة
                     </div>
                     <div v-else class="min-h-0 flex-1 overflow-y-auto">
-                        <table class="w-full text-[13px]">
+                        <table class="w-full text-[14px]">
                             <tbody class="divide-y divide-k-100">
                                 <tr v-for="item in lowStockVariants" :key="item.id">
                                     <td class="py-1.5 pe-2">
@@ -327,11 +327,11 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                 <div class="flex min-h-[13rem] flex-col rounded-lg border border-k-200 bg-surface p-3 lg:col-span-6">
                     <h2 class="mb-1 text-xs font-extrabold">آخر حركات المخزون</h2>
 
-                    <div v-if="recentMovements.length === 0" class="flex flex-1 items-center justify-center text-[13px] text-k-400">
+                    <div v-if="recentMovements.length === 0" class="flex flex-1 items-center justify-center text-[14px] text-k-400">
                         لا توجد حركات مسجلة بعد
                     </div>
                     <div v-else class="min-h-0 flex-1 overflow-y-auto">
-                        <table class="w-full text-[13px]">
+                        <table class="w-full text-[14px]">
                             <tbody class="divide-y divide-k-100">
                                 <tr v-for="mv in recentMovements" :key="mv.id">
                                     <td class="py-1.5 pe-2">
@@ -345,7 +345,7 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                                         <div class="font-extrabold" :class="mv.quantity_change >= 0 ? 'text-c-600' : 'text-m-600'">
                                             {{ mv.quantity_change >= 0 ? `+${mv.quantity_change}` : mv.quantity_change }}
                                         </div>
-                                        <div class="text-[12px] text-k-400">الرصيد {{ mv.stock_after }}</div>
+                                        <div class="text-[13px] text-k-400">الرصيد {{ mv.stock_after }}</div>
                                     </td>
                                 </tr>
                             </tbody>
@@ -372,7 +372,7 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                         <h2 class="text-sm font-extrabold">
                             {{ settings.onboarding_completed ? 'إعدادات المتجر' : 'معالج الإعداد السريع' }}
                         </h2>
-                        <p class="text-[13px] text-k-500">كل تاب يحتوي على خطوة واحدة صغيرة</p>
+                        <p class="text-[14px] text-k-500">كل تاب يحتوي على خطوة واحدة صغيرة</p>
                     </div>
                     <button
                         v-if="settings.onboarding_completed"
@@ -390,12 +390,12 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                             <div>
                                 <label :class="labelCls">اسم المتجر</label>
                                 <input v-model="settingsForm.store_name" type="text" required :class="inputCls" />
-                                <p v-if="settingsForm.errors.store_name" class="mt-0.5 text-[13px] text-m-600">{{ settingsForm.errors.store_name }}</p>
+                                <p v-if="settingsForm.errors.store_name" class="mt-0.5 text-[14px] text-m-600">{{ settingsForm.errors.store_name }}</p>
                             </div>
                             <div>
                                 <label :class="labelCls">شعار نصي (Tagline)</label>
                                 <input v-model="settingsForm.tagline" type="text" :class="inputCls" />
-                                <p v-if="settingsForm.errors.tagline" class="mt-0.5 text-[13px] text-m-600">{{ settingsForm.errors.tagline }}</p>
+                                <p v-if="settingsForm.errors.tagline" class="mt-0.5 text-[14px] text-m-600">{{ settingsForm.errors.tagline }}</p>
                             </div>
                         </div>
                     </template>
@@ -417,7 +417,7 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                                     @click="settingsForm.primary_color = c"
                                 ></button>
                             </div>
-                            <p v-if="settingsForm.errors.primary_color" class="mt-0.5 text-[13px] text-m-600">{{ settingsForm.errors.primary_color }}</p>
+                            <p v-if="settingsForm.errors.primary_color" class="mt-0.5 text-[14px] text-m-600">{{ settingsForm.errors.primary_color }}</p>
                         </div>
                     </template>
 
@@ -427,7 +427,7 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                             <select v-model="settingsForm.currency" :class="inputCls">
                                 <option v-for="(label, code) in currencies" :key="code" :value="code">{{ label }}</option>
                             </select>
-                            <p v-if="settingsForm.errors.currency" class="mt-0.5 text-[13px] text-m-600">{{ settingsForm.errors.currency }}</p>
+                            <p v-if="settingsForm.errors.currency" class="mt-0.5 text-[14px] text-m-600">{{ settingsForm.errors.currency }}</p>
                         </div>
                     </template>
 
@@ -436,12 +436,12 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                             <div>
                                 <label :class="labelCls">بريد التواصل</label>
                                 <input v-model="settingsForm.contact_email" type="email" dir="ltr" :class="inputCls" />
-                                <p v-if="settingsForm.errors.contact_email" class="mt-0.5 text-[13px] text-m-600">{{ settingsForm.errors.contact_email }}</p>
+                                <p v-if="settingsForm.errors.contact_email" class="mt-0.5 text-[14px] text-m-600">{{ settingsForm.errors.contact_email }}</p>
                             </div>
                             <div>
                                 <label :class="labelCls">هاتف المتجر</label>
                                 <input v-model="settingsForm.contact_phone" type="text" dir="ltr" placeholder="+201000000000" :class="inputCls" />
-                                <p v-if="settingsForm.errors.contact_phone" class="mt-0.5 text-[13px] text-m-600">{{ settingsForm.errors.contact_phone }}</p>
+                                <p v-if="settingsForm.errors.contact_phone" class="mt-0.5 text-[14px] text-m-600">{{ settingsForm.errors.contact_phone }}</p>
                             </div>
                         </div>
                     </template>

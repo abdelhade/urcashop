@@ -69,8 +69,8 @@ watch(
 );
 
 const inputCls = 'w-full rounded-md border border-k-300 bg-surface px-2.5 py-1.5 text-xs focus:border-c-500 focus:outline-none';
-const labelCls = 'mb-1 block text-[13px] font-bold text-k-700';
-const errCls = 'mt-0.5 text-[13px] text-m-600';
+const labelCls = 'mb-1 block text-[14px] font-bold text-k-700';
+const errCls = 'mt-0.5 text-[14px] text-m-600';
 
 async function submit() {
     if (await revealFirstInvalid(formEl.value, (key) => (tab.value = key))) {
@@ -218,7 +218,7 @@ function removeCategory(cat: CategoryItem) {
                             <td class="px-3 py-1.5 text-center font-semibold">{{ cat.products_count }}</td>
                             <td class="px-3 py-1.5 text-center">
                                 <span
-                                    class="px-2 py-0.5 rounded-full text-[13px] font-bold"
+                                    class="px-2 py-0.5 rounded-full text-[14px] font-bold"
                                     :class="cat.is_active ? 'bg-c-50 text-c-700' : 'bg-k-100 text-k-500'"
                                 >
                                     {{ cat.is_active ? 'نشط' : 'مخفي' }}

@@ -37,6 +37,12 @@ class ProductImage extends Model
             return $this->path;
         }
 
+        // Tenant uploads live under storage/tenant{id}/app/public, which the
+        // public/storage symlink doesn't reach; serve them via tenancy's asset route.
+        if (tenancy()->initialized) {
+            return tenant_asset($this->path);
+        }
+
         return Storage::disk('public')->url($this->path);
     }
 }

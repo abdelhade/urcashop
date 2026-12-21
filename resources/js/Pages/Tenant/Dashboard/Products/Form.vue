@@ -119,10 +119,24 @@ function addImageUrl() {
     form.image_urls.push('');
 }
 
+const MAX_IMAGES = 5;
+const imagesNotice = ref('');
+
 function onFilesSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.files) {
-        form.uploaded_images = Array.from(input.files);
+    if (!input.files) {
+        return;
+    }
+
+    const urlsCount = form.image_urls.filter((u) => u && u.trim() !== '').length;
+    const allowed = Math.max(0, MAX_IMAGES - urlsCount);
+    const files = Array.from(input.files);
+
+    imagesNotice.value = files.length > allowed ? `الحد الأقصى ${MAX_IMAGES} صور للمنتج، تم اختيار أول ${allowed} فقط.` : '';
+    form.uploaded_images = files.slice(0, allowed);
+
+    if (files.length > allowed) {
+        input.value = '';
     }
 }
 
@@ -154,7 +168,7 @@ async function submit() {
 
 const inputCls = 'w-full rounded-md border border-k-300 bg-surface px-2.5 py-1.5 text-xs focus:border-c-500 focus:outline-none';
 const labelCls = 'mb-1 block text-xs font-bold text-k-700';
-const errCls = 'mt-0.5 text-[13px] text-m-600';
+const errCls = 'mt-0.5 text-[14px] text-m-600';
 </script>
 
 <template>
@@ -240,7 +254,7 @@ const errCls = 'mt-0.5 text-[13px] text-m-600';
                             </button>
                         </div>
 
-                        <div class="hidden grid-cols-12 gap-2 px-1 text-[13px] font-bold text-k-500 lg:grid">
+                        <div class="hidden grid-cols-12 gap-2 px-1 text-[14px] font-bold text-k-500 lg:grid">
                             <span class="col-span-3">اسم المتغير</span>
                             <span class="col-span-3">رمز SKU</span>
                             <span class="col-span-3">السعر ({{ currency }})</span>
@@ -265,7 +279,7 @@ const errCls = 'mt-0.5 text-[13px] text-m-600';
                             >
                                 ×
                             </button>
-                            <div class="col-span-full text-[13px] text-m-600 empty:hidden">
+                            <div class="col-span-full text-[14px] text-m-600 empty:hidden">
                                 <template v-for="field in ['title', 'sku', 'price', 'compare_at_price']" :key="field">
                                     <span v-if="form.errors[`variants.${idx}.${field}` as keyof typeof form.errors]" class="me-3">
                                         {{ form.errors[`variants.${idx}.${field}` as keyof typeof form.errors] }}
@@ -286,7 +300,7 @@ const errCls = 'mt-0.5 text-[13px] text-m-600';
                         </label>
 
                         <div :class="['space-y-2', !form.track_inventory && 'pointer-events-none opacity-50']">
-                            <div class="hidden grid-cols-12 gap-2 px-1 text-[13px] font-bold text-k-500 sm:grid">
+                            <div class="hidden grid-cols-12 gap-2 px-1 text-[14px] font-bold text-k-500 sm:grid">
                                 <span class="col-span-6">المتغير</span>
                                 <span class="col-span-3">الكمية بالمخزون</span>
                                 <span class="col-span-3">حد التنبيه</span>
@@ -298,11 +312,11 @@ const errCls = 'mt-0.5 text-[13px] text-m-600';
                             >
                                 <div class="col-span-2 min-w-0 sm:col-span-6">
                                     <div class="truncate text-xs font-bold text-k-800">{{ variant.title || 'متغير بدون اسم' }}</div>
-                                    <div class="truncate font-mono text-[13px] text-k-500" dir="ltr">{{ variant.sku }}</div>
+                                    <div class="truncate font-mono text-[14px] text-k-500" dir="ltr">{{ variant.sku }}</div>
                                 </div>
                                 <input v-model.number="variant.stock" type="number" min="0" required aria-label="الكمية بالمخزون" :class="[inputCls, 'sm:col-span-3']" />
                                 <input v-model.number="variant.low_stock_threshold" type="number" min="0" aria-label="حد التنبيه" :class="[inputCls, 'sm:col-span-3']" />
-                                <div class="col-span-full text-[13px] text-m-600 empty:hidden">
+                                <div class="col-span-full text-[14px] text-m-600 empty:hidden">
                                     <span v-if="form.errors[`variants.${idx}.stock` as keyof typeof form.errors]" class="me-3">
                                         {{ form.errors[`variants.${idx}.stock` as keyof typeof form.errors] }}
                                     </span>
@@ -343,6 +357,8 @@ const errCls = 'mt-0.5 text-[13px] text-m-600';
                                 class="block w-full text-xs text-k-600 file:me-3 file:rounded-md file:border-0 file:bg-k-100 file:px-3 file:py-1.5 file:font-bold file:text-k-700"
                                 @change="onFilesSelected"
                             />
+                            <p class="mt-1 text-xs text-k-500">الحد الأقصى 5 صور للمنتج (الروابط + المرفوعة).</p>
+                            <p v-if="imagesNotice" class="mt-1 text-xs font-bold text-y-800">{{ imagesNotice }}</p>
                             <p v-if="form.errors.uploaded_images" :class="errCls">{{ form.errors.uploaded_images }}</p>
                         </div>
                     </div>
