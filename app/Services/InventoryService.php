@@ -101,6 +101,42 @@ class InventoryService
         });
     }
 
+    /**
+     * Re-take stock for a previously released (cancelled) order, e.g. when staff reopen it.
+     *
+     * @throws InsufficientStockException
+     */
+    public function restore(Order $order, string $note): void
+    {
+        DB::transaction(function () use ($order, $note) {
+            $reservations = StockReservation::query()
+                ->where('order_id', $order->id)
+                ->where('status', StockReservation::STATUS_RELEASED)
+                ->orderBy('product_variant_id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($reservations as $reservation) {
+                $locked = $this->lock($reservation->product_variant_id);
+
+                if ($locked->product?->track_inventory ?? true) {
+                    if ($locked->stock < $reservation->quantity) {
+                        throw new InsufficientStockException(
+                            $locked->id,
+                            $this->label($locked),
+                            $locked->stock,
+                            $reservation->quantity,
+                        );
+                    }
+
+                    $this->apply($locked, $locked->stock - $reservation->quantity, 'reservation', null, $note);
+                }
+
+                $reservation->update(['status' => StockReservation::STATUS_COMMITTED, 'expires_at' => null]);
+            }
+        });
+    }
+
     /** Make the hold permanent (order confirmed / paid). Stock was already deducted at reserve time. */
     public function commit(Order $order): void
     {

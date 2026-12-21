@@ -45,7 +45,12 @@ function changeStatus(order: OrderRow, event: Event) {
     }
 
     const label = props.statusLabels[to] ?? to;
-    const warning = to === 'cancelled' ? '\nسيتم إرجاع الكميات المحجوزة للمخزون.' : '';
+    const warning =
+        to === 'cancelled'
+            ? '\nسيتم إرجاع الكميات المحجوزة للمخزون.'
+            : order.status === 'cancelled'
+              ? '\nسيتم خصم الكميات من المخزون مرة أخرى.'
+              : '';
     if (!confirm(`تغيير حالة الطلب ${order.number} إلى "${label}"؟${warning}`)) {
         select.value = order.status;
         return;
@@ -144,7 +149,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                                     @change="changeStatus(o, $event)"
                                 >
                                     <option :value="o.status">{{ o.status_label }}</option>
-                                    <option v-for="s in o.next_statuses" :key="s" :value="s">← {{ statusLabels[s] ?? s }}</option>
+                                    <option v-for="s in o.next_statuses" :key="s" :value="s">{{ statusLabels[s] ?? s }}</option>
                                 </select>
                                 <span v-else :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', statusClass(o.status)]">{{ o.status_label }}</span>
                             </td>

@@ -39,7 +39,7 @@ class OrderController extends Controller
                 'number' => $o->number,
                 'status' => $o->status,
                 'status_label' => $o->statusLabel(),
-                'next_statuses' => OrderWorkflow::TRANSITIONS[$o->status] ?? [],
+                'next_statuses' => array_values(array_diff(array_keys(Order::STATUS_LABELS), [$o->status])),
                 'payment_method' => $o->payment_method,
                 'payment_status' => $o->payment_status,
                 'customer_name' => $o->customer_name,
@@ -69,7 +69,7 @@ class OrderController extends Controller
         ]);
 
         try {
-            $workflow->transition($order, $data['status'], $request->user()?->id, $data['note'] ?? null);
+            $workflow->transition($order, $data['status'], $request->user()?->id, $data['note'] ?? null, manual: true);
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
