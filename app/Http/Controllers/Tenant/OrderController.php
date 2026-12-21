@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\OrderWorkflow;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use InvalidArgumentException;
 
-/** M2: read-only order list/detail. Status actions (confirm, ship…) arrive with M3. */
 class OrderController extends Controller
 {
     public function index(Request $request): InertiaResponse
@@ -36,6 +39,7 @@ class OrderController extends Controller
                 'number' => $o->number,
                 'status' => $o->status,
                 'status_label' => $o->statusLabel(),
+                'next_statuses' => OrderWorkflow::TRANSITIONS[$o->status] ?? [],
                 'payment_method' => $o->payment_method,
                 'payment_status' => $o->payment_status,
                 'customer_name' => $o->customer_name,
@@ -55,6 +59,22 @@ class OrderController extends Controller
             'methodLabels' => Order::PAYMENT_METHOD_LABELS,
             'statusCounts' => $counts,
         ]);
+    }
+
+    public function updateStatus(Request $request, Order $order, OrderWorkflow $workflow): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'string', Rule::in(array_keys(Order::STATUS_LABELS))],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $workflow->transition($order, $data['status'], $request->user()?->id, $data['note'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "تم تغيير حالة الطلب {$order->number} إلى \"".Order::STATUS_LABELS[$data['status']].'".');
     }
 
     public function show(Order $order): InertiaResponse

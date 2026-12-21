@@ -9,6 +9,7 @@ interface OrderRow {
     number: string;
     status: string;
     status_label: string;
+    next_statuses: string[];
     payment_method: string;
     payment_status: string;
     customer_name: string;
@@ -34,6 +35,37 @@ function apply(status = props.filters.status) {
     router.get('/dashboard/orders', { status: status || undefined, payment_method: method.value || undefined, search: search.value || undefined }, { preserveState: true });
 }
 
+const updating = ref<number | null>(null);
+
+function changeStatus(order: OrderRow, event: Event) {
+    const select = event.target as HTMLSelectElement;
+    const to = select.value;
+    if (!to || to === order.status) {
+        return;
+    }
+
+    const label = props.statusLabels[to] ?? to;
+    const warning = to === 'cancelled' ? '\nسيتم إرجاع الكميات المحجوزة للمخزون.' : '';
+    if (!confirm(`تغيير حالة الطلب ${order.number} إلى "${label}"؟${warning}`)) {
+        select.value = order.status;
+        return;
+    }
+
+    updating.value = order.id;
+    router.patch(
+        `/dashboard/orders/${order.id}/status`,
+        { status: to },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onFinish: () => {
+                updating.value = null;
+                select.value = order.status;
+            },
+        },
+    );
+}
+
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const total = Object.values(props.statusCounts).reduce((a, b) => a + Number(b), 0);
 const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs focus:border-c-500 focus:outline-none';
@@ -46,7 +78,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         <div class="flex flex-wrap items-center gap-2">
             <div class="me-auto">
                 <h1 class="text-base font-extrabold leading-tight text-k-900">الطلبات</h1>
-                <p class="text-[14px] text-k-500">إدارة الحالات (تأكيد، تجهيز، شحن) تصل في M3</p>
+                <p class="text-[14px] text-k-500">غيّر حالة الطلب مباشرة من عمود "الحالة"</p>
             </div>
             <form class="flex flex-wrap items-center gap-1.5" @submit.prevent="apply()">
                 <input v-model="search" type="search" placeholder="رقم الطلب، الاسم أو الهاتف…" :class="[inputCls, 'w-52']" />
@@ -100,8 +132,21 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                                 <div class="font-semibold text-k-800">{{ o.customer_name }}</div>
                                 <div class="text-[14px] text-k-500" dir="ltr">{{ o.customer_phone }}</div>
                             </td>
-                            <td class="px-3 py-2">
-                                <span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', statusClass(o.status)]">{{ o.status_label }}</span>
+                            <td class="px-3 py-2" @click.stop>
+                                <select
+                                    v-if="o.next_statuses.length"
+                                    :value="o.status"
+                                    :disabled="updating === o.id"
+                                    :class="[
+                                        'cursor-pointer rounded-full border-0 px-2 py-0.5 text-[13px] font-bold focus:outline-none focus:ring-2 focus:ring-c-500 disabled:opacity-50',
+                                        statusClass(o.status),
+                                    ]"
+                                    @change="changeStatus(o, $event)"
+                                >
+                                    <option :value="o.status">{{ o.status_label }}</option>
+                                    <option v-for="s in o.next_statuses" :key="s" :value="s">← {{ statusLabels[s] ?? s }}</option>
+                                </select>
+                                <span v-else :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', statusClass(o.status)]">{{ o.status_label }}</span>
                             </td>
                             <td class="px-3 py-2">
                                 <div class="text-k-700">{{ methodLabels[o.payment_method] ?? o.payment_method }}</div>
