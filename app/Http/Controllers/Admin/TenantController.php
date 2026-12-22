@@ -22,7 +22,7 @@ class TenantController extends Controller
 {
     public function __construct(private TenantLifecycle $lifecycle) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, TenantMetrics $metrics): Response
     {
         $status = (string) $request->query('status', '');
         $plan = (string) $request->query('plan', '');
@@ -39,7 +39,7 @@ class TenantController extends Controller
             ->latest()
             ->paginate(20)
             ->withQueryString()
-            ->through(fn (Tenant $t) => $this->present($t));
+            ->through(fn (Tenant $t) => $this->present($t) + ['owner_email' => $metrics->ownerEmail($t)]);
 
         $openByTenant = MerchantInvoice::query()
             ->whereIn('tenant_id', collect($tenants->items())->pluck('id'))

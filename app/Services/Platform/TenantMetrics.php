@@ -75,6 +75,18 @@ class TenantMetrics
         }
     }
 
+    /** Owner's email for the tenants list; null when the store database is unreachable. */
+    public function ownerEmail(Tenant $tenant): ?string
+    {
+        try {
+            return $tenant->run(fn () => DB::table('users')->where('role', 'owner')->orderBy('id')->value('email'));
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     public function ownerId(Tenant $tenant): ?string
     {
         $id = $tenant->run(fn () => DB::table('users')->where('role', 'owner')->orderBy('id')->value('id'));

@@ -8,6 +8,7 @@ interface TenantRow {
     id: string;
     name: string;
     domain: string | null;
+    owner_email: string | null;
     plan: string;
     billing_cycle: string;
     status: string;
@@ -78,6 +79,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                         <tr>
                             <th class="px-3 py-2 text-start font-semibold">المتجر</th>
                             <th class="px-3 py-2 text-start font-semibold">النطاق</th>
+                            <th class="px-3 py-2 text-start font-semibold">بريد الأدمن</th>
                             <th class="px-3 py-2 text-start font-semibold">الباقة</th>
                             <th class="px-3 py-2 text-start font-semibold">الحالة</th>
                             <th class="px-3 py-2 text-center font-semibold">فواتير مفتوحة</th>
@@ -92,6 +94,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                                 <div class="font-mono text-[13px] text-k-400" dir="ltr">{{ t.id }}</div>
                             </td>
                             <td class="px-3 py-2 font-mono text-[14px] text-k-600" dir="ltr">{{ t.domain ?? '—' }}</td>
+                            <td class="px-3 py-2 text-[14px] text-k-600" dir="ltr">{{ t.owner_email ?? '—' }}</td>
                             <td class="px-3 py-2">
                                 <div class="font-semibold">{{ plans[t.plan] ?? t.plan }}</div>
                                 <div class="text-[13px] text-k-400">{{ t.billing_cycle === 'yearly' ? 'سنوي' : 'شهري' }}</div>
@@ -108,7 +111,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                             <td class="px-3 py-2 text-k-500">{{ dateOnly(t.created_at) }}</td>
                         </tr>
                         <tr v-if="!tenants.data.length">
-                            <td colspan="6" class="px-3 py-10 text-center text-k-500">لا توجد متاجر مطابقة.</td>
+                            <td colspan="7" class="px-3 py-10 text-center text-k-500">لا توجد متاجر مطابقة.</td>
                         </tr>
                     </tbody>
                 </table>
