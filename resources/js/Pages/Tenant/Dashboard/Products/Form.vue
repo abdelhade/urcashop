@@ -73,7 +73,6 @@ const form = useForm({
     uploaded_images: [] as File[],
 });
 
-// ---- Tabs: كل تاب له مهمة واحدة صغيرة ----
 const tabDefs: { key: string; label: string; matchers: ErrorMatcher[] }[] = [
     { key: 'info', label: 'المعلومات', matchers: ['name', 'slug', 'category_id'] },
     { key: 'details', label: 'الوصف والنشر', matchers: ['description', 'status'] },
@@ -179,9 +178,7 @@ const errCls = 'mt-0.5 text-[14px] text-m-600';
             <div>
                 <h1 class="text-base font-extrabold text-k-900">
                     {{ isEdit ? `تعديل: ${product?.name}` : 'إضافة منتج جديد' }}
-                </h1>
-                <p class="mt-0.5 text-xs text-k-500">أي تغيير في السعر أو المخزون يُبث لحظيًا لزوار صفحة المنتج عبر Reverb</p>
-            </div>
+                </h1>            </div>
             <Link href="/dashboard/products" class="text-xs font-bold text-k-600 hover:text-k-900">← العودة للمنتجات</Link>
         </div>
 
@@ -248,7 +245,7 @@ const errCls = 'mt-0.5 text-[14px] text-m-600';
                 <template #variants>
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs text-k-500">متغير واحد للمنتج البسيط، أو عدة متغيرات للمقاسات والألوان. الأسعار بعملة المتجر ({{ currency }}).</p>
+                            <span class="text-xs font-bold text-k-500">الأسعار بعملة المتجر ({{ currency }})</span>
                             <button type="button" class="shrink-0 rounded-md bg-c-50 px-3 py-1 text-xs font-bold text-c-700 hover:bg-c-100" @click="addVariant">
                                 + متغير
                             </button>

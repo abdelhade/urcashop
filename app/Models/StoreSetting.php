@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\StorefrontConfig;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class StoreSetting extends Model
@@ -34,7 +36,11 @@ class StoreSetting extends Model
         'paymob_integration_id',
         'paymob_iframe_id',
         'paymob_hmac_secret',
+        'storefront',
     ];
+
+    /** Serialized even when the row was just created, so the storefront always receives the full tree. */
+    protected $appends = ['storefront'];
 
     protected $hidden = [
         'stripe_secret_key',
@@ -57,6 +63,19 @@ class StoreSetting extends Model
             'paymob_api_key' => 'encrypted',
             'paymob_hmac_secret' => 'encrypted',
         ];
+    }
+
+    /** Always the complete settings tree: stored values laid over the defaults. */
+    protected function storefront(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value) {
+                $decoded = $value ? json_decode($value, true) : null;
+
+                return StorefrontConfig::merge(is_array($decoded) ? $decoded : null);
+            },
+            set: fn (array $value) => json_encode($value, JSON_UNESCAPED_UNICODE),
+        );
     }
 
     public static function current(): self

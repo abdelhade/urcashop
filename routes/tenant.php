@@ -14,6 +14,7 @@ use App\Http\Controllers\Tenant\PaymentSettingsController;
 use App\Http\Controllers\Tenant\ProductController;
 use App\Http\Controllers\Tenant\ShippingZoneController;
 use App\Http\Controllers\Tenant\StorefrontController;
+use App\Http\Controllers\Tenant\StorefrontSettingsController;
 use App\Http\Controllers\Tenant\WebhookController;
 use App\Http\Middleware\EnsureStaffUser;
 use App\Http\Middleware\EnsureTenantIsActive;
@@ -99,6 +100,9 @@ Route::middleware($tenantMiddleware)->group(function () {
             Route::post('/shipping', [ShippingZoneController::class, 'store'])->name('tenant.shipping.store');
             Route::put('/shipping/{zone}', [ShippingZoneController::class, 'update'])->name('tenant.shipping.update');
             Route::delete('/shipping/{zone}', [ShippingZoneController::class, 'destroy'])->name('tenant.shipping.destroy');
+
+            Route::get('/storefront', [StorefrontSettingsController::class, 'edit'])->name('tenant.storefront.edit');
+            Route::put('/storefront', [StorefrontSettingsController::class, 'update'])->name('tenant.storefront.update');
 
             Route::get('/payments', [PaymentSettingsController::class, 'edit'])->name('tenant.payments.edit');
             Route::put('/payments', [PaymentSettingsController::class, 'update'])->name('tenant.payments.update');

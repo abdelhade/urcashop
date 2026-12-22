@@ -6,16 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StoreSetting;
+use App\Services\StorefrontCatalog;
+use App\Support\StorefrontConfig;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
 class StorefrontController extends Controller
 {
+    private const HOME_TITLES = [
+        'best_sellers' => 'الأكثر مبيعًا',
+        'most_visited' => 'الأكثر زيارة',
+        'new_arrivals' => 'وصل حديثًا',
+        'on_sale' => 'عروض وتخفيضات',
+    ];
+
+    private const PRODUCT_TITLES = [
+        'recommended' => 'منتجات مرشحة لك',
+        'most_visited' => 'الأكثر زيارة',
+        'new_arrivals' => 'وصل حديثًا',
+    ];
+
+    public function __construct(private StorefrontCatalog $catalog) {}
+
     public function home(Request $request): InertiaResponse
     {
         $categorySlug = (string) $request->query('category', '');
         $search = trim((string) $request->query('q', ''));
+        $settings = StoreSetting::current();
+        $home = $settings->storefront['home'];
 
         $categories = Category::query()
             ->where('is_active', true)
@@ -24,25 +43,22 @@ class StorefrontController extends Controller
             ->orderBy('name')
             ->get();
 
-        $products = Product::query()
-            ->active()
-            ->with([
-                'category:id,name,slug',
-                'variants:id,product_id,title,sku,price,compare_at_price,stock,is_default',
-                'primaryImage',
-            ])
+        $products = $this->catalog->cards()
             ->when($categorySlug !== '', function ($q) use ($categorySlug) {
                 $q->whereHas('category', fn ($cq) => $cq->where('slug', $categorySlug));
             })
             ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
             ->latest()
-            ->paginate(12)
+            ->paginate(in_array($home['all_products']['per_page'], StorefrontConfig::PER_PAGE, true) ? $home['all_products']['per_page'] : 12)
             ->withQueryString();
 
+        $filtered = $categorySlug !== '' || $search !== '' || $request->query('page', 1) > 1;
+
         return Inertia::render('Tenant/Storefront/Home', [
-            'storeSettings' => StoreSetting::current(),
+            'storeSettings' => $settings,
             'categories' => $categories,
             'products' => $products,
+            'sections' => $filtered ? [] : $this->homeSections($home['sections']),
             'filters' => [
                 'category' => $categorySlug,
                 'q' => $search,
@@ -50,7 +66,7 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function showProduct(string $slug): InertiaResponse
+    public function showProduct(Request $request, string $slug): InertiaResponse
     {
         $product = Product::query()
             ->active()
@@ -58,18 +74,76 @@ class StorefrontController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
-        $relatedProducts = Product::query()
-            ->active()
-            ->with(['variants', 'primaryImage'])
-            ->where('id', '!=', $product->id)
-            ->when($product->category_id, fn ($q) => $q->where('category_id', $product->category_id))
-            ->limit(4)
-            ->get();
+        $this->catalog->recordVisit($request, $product);
+
+        $settings = StoreSetting::current();
 
         return Inertia::render('Tenant/Storefront/ProductShow', [
-            'storeSettings' => StoreSetting::current(),
+            'storeSettings' => $settings,
             'product' => $product,
-            'relatedProducts' => $relatedProducts,
+            'sections' => $this->productSections($settings->storefront['product'], $product),
         ]);
+    }
+
+    /**
+     * @param  array<string, array{enabled: bool, limit: int}>  $config
+     * @return list<array{key: string, title: string, products: mixed}>
+     */
+    private function homeSections(array $config): array
+    {
+        $sections = [];
+
+        foreach (StorefrontConfig::HOME_SECTIONS as $key) {
+            if (! ($config[$key]['enabled'] ?? false)) {
+                continue;
+            }
+
+            $limit = $this->limit($config[$key]['limit'] ?? 4);
+            $products = match ($key) {
+                'best_sellers' => $this->catalog->bestSellers($limit),
+                'most_visited' => $this->catalog->mostVisited($limit),
+                'new_arrivals' => $this->catalog->newArrivals($limit),
+                'on_sale' => $this->catalog->onSale($limit),
+            };
+
+            if ($products->isNotEmpty()) {
+                $sections[] = ['key' => $key, 'title' => self::HOME_TITLES[$key], 'products' => $products];
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * @param  array<string, array{enabled: bool, limit: int}>  $config
+     * @return list<array{key: string, title: string, products: mixed}>
+     */
+    private function productSections(array $config, Product $product): array
+    {
+        $sections = [];
+
+        foreach (StorefrontConfig::PRODUCT_SECTIONS as $key) {
+            if (! ($config[$key]['enabled'] ?? false)) {
+                continue;
+            }
+
+            $limit = $this->limit($config[$key]['limit'] ?? 4);
+            $products = match ($key) {
+                'recommended' => $this->catalog->recommendedFor($product, $limit),
+                'most_visited' => $this->catalog->mostVisited($limit, $product->id),
+                'new_arrivals' => $this->catalog->newArrivals($limit, $product->id),
+            };
+
+            if ($products->isNotEmpty()) {
+                $sections[] = ['key' => $key, 'title' => self::PRODUCT_TITLES[$key], 'products' => $products];
+            }
+        }
+
+        return $sections;
+    }
+
+    private function limit(mixed $value): int
+    {
+        return in_array($value, StorefrontConfig::LIMITS, true) ? $value : 4;
     }
 }

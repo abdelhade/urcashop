@@ -29,6 +29,7 @@ const navItems = [
     { label: 'التصنيفات', href: '/dashboard/categories', dot: 'bg-y-500', match: (url: string) => url.startsWith('/dashboard/categories') },
     { label: 'الشحن', href: '/dashboard/shipping', dot: 'bg-k-400', match: (url: string) => url.startsWith('/dashboard/shipping') },
     { label: 'طرق الدفع', href: '/dashboard/payments', dot: 'bg-k-400', match: (url: string) => url.startsWith('/dashboard/payments') },
+    { label: 'واجهة المتجر', href: '/dashboard/storefront', dot: 'bg-m-500', match: (url: string) => url.startsWith('/dashboard/storefront') },
 ];
 
 let channelName: string | null = null;

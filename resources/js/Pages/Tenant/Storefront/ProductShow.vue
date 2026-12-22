@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import type { CardProduct } from '@/Components/storefront/ProductCard.vue';
+import ProductSection from '@/Components/storefront/ProductSection.vue';
+import type { StorefrontConfig } from '@/composables/useStorefrontTheme';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import type { AppPageProps } from '@/types';
 
@@ -22,6 +25,7 @@ const props = defineProps<{
         contact_phone: string | null;
         contact_email: string | null;
         currency: string;
+        storefront: StorefrontConfig;
     };
     product: {
         id: number;
@@ -33,19 +37,14 @@ const props = defineProps<{
         variants: VariantDetail[];
         images: { id: number; url: string; alt_text: string | null }[];
     };
-    relatedProducts: {
-        id: number;
-        name: string;
-        slug: string;
-        variants: { price: string }[];
-        primary_image?: { url: string } | null;
-    }[];
+    sections: { key: string; title: string; products: CardProduct[] }[];
 }>();
+
+const badges: Record<string, string> = { most_visited: 'رائج', new_arrivals: 'جديد' };
 
 const page = usePage<AppPageProps>();
 const tenantId = computed(() => page.props.tenant?.id);
 
-// Reactive local copy so live Reverb events update stock & price instantaneously without page reload!
 const liveVariants = reactive<VariantDetail[]>(
     props.product.variants.map((v) => ({ ...v })),
 );
@@ -278,8 +277,7 @@ onBeforeUnmount(() => {
                         <button
                             type="button"
                             :disabled="!isAvailable || adding"
-                            class="flex-1 py-3.5 rounded-2xl text-white font-extrabold text-sm shadow-lg transition disabled:opacity-40 disabled:cursor-not-allowed"
-                            :style="{ backgroundColor: storeSettings.primary_color || '#00aeef' }"
+                            class="sf-btn flex-1 py-3.5 rounded-2xl font-extrabold text-sm shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
                             @click="addToCart"
                         >
                             {{ !isAvailable ? 'غير متوفر حاليًا' : adding ? 'جاري الإضافة...' : 'إضافة إلى السلة' }}
@@ -290,28 +288,21 @@ onBeforeUnmount(() => {
                         ✓ تمت الإضافة — اذهب إلى السلة وأكمل الطلب ←
                     </Link>
                     <div class="text-[13px] text-k-400 mt-2 text-center">
-                        SKU: <span class="font-mono">{{ selectedVariant?.sku }}</span> · يتحدث المخزون والسعر لحظيًا دون تحديث الصفحة
+                        SKU: <span class="font-mono">{{ selectedVariant?.sku }}</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Related Products -->
-        <section v-if="relatedProducts.length > 0" class="mt-12 space-y-4">
-            <h2 class="text-lg font-extrabold text-k-900">منتجات مشابهة</h2>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <Link
-                    v-for="rel in relatedProducts"
-                    :key="rel.id"
-                    :href="`/products/${rel.slug}`"
-                    class="bg-surface rounded-2xl border border-k-200 p-4 hover:shadow-md transition"
-                >
-                    <div class="font-bold text-sm text-k-900 truncate">{{ rel.name }}</div>
-                    <div class="text-xs font-extrabold text-c-600 mt-1">
-                        {{ rel.variants[0]?.price }} {{ storeSettings.currency }}
-                    </div>
-                </Link>
-            </div>
-        </section>
+        <div v-if="sections.length" class="mt-12 space-y-10">
+            <ProductSection
+                v-for="section in sections"
+                :key="section.key"
+                :title="section.title"
+                :products="section.products"
+                :currency="storeSettings.currency"
+                :badge="badges[section.key]"
+            />
+        </div>
     </StorefrontLayout>
 </template>

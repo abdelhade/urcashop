@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import { pinStorefrontMode, releaseStorefrontMode, useTheme } from '@/composables/useTheme';
+import { DEFAULT_PRIMARY, type StorefrontConfig, storefrontRootClass, storefrontVars } from '@/composables/useStorefrontTheme';
 import type { AppPageProps } from '@/types';
 
 const props = defineProps<{
@@ -12,6 +14,7 @@ const props = defineProps<{
         contact_phone?: string | null;
         contact_email?: string | null;
         currency?: string;
+        storefront?: StorefrontConfig;
     };
     initialSearch?: string;
 }>();
@@ -23,7 +26,18 @@ const cartCount = computed(() => page.props.cartCount ?? 0);
 const flash = computed(() => page.props.flash);
 const searchQuery = ref(props.initialSearch ?? '');
 
-const accentColor = computed(() => props.storeSettings?.primary_color || '#00aeef');
+const config = computed(() => props.storeSettings?.storefront);
+const primary = computed(() => props.storeSettings?.primary_color || DEFAULT_PRIMARY);
+const colorMode = computed(() => config.value?.color_mode ?? 'both');
+const announcement = computed(() => config.value?.home.announcement?.trim() ?? '');
+
+const { isDark } = useTheme();
+
+watch(colorMode, (mode) => pinStorefrontMode(mode), { immediate: true });
+onBeforeUnmount(releaseStorefrontMode);
+
+const rootClass = computed(() => (config.value ? storefrontRootClass(config.value) : ['sf-root', 'sf-theme-radius']));
+const rootStyle = computed(() => (config.value ? storefrontVars(primary.value, config.value, isDark.value) : {}));
 
 function submitSearch() {
     router.get('/', { q: searchQuery.value || undefined }, { preserveState: true });
@@ -31,13 +45,14 @@ function submitSearch() {
 </script>
 
 <template>
-    <div class="min-h-screen flex flex-col bg-k-50">
+    <div class="flex min-h-screen flex-col bg-k-50 text-k-900" :class="rootClass" :style="rootStyle">
+        <div v-if="announcement" class="sf-announcement px-4 py-1.5 text-center text-xs font-bold">{{ announcement }}</div>
+
         <header class="bg-surface border-b border-k-200 sticky top-0 z-20">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
                 <Link href="/" class="flex items-center gap-3">
                     <div
-                        class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-lg shadow-sm"
-                        :style="{ backgroundColor: accentColor }"
+                        class="sf-btn w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-lg shadow-sm"
                     >
                         {{ (storeSettings?.store_name || tenant?.name || 'U').charAt(0) }}
                     </div>
@@ -63,7 +78,7 @@ function submitSearch() {
                 </form>
 
                 <div class="flex items-center gap-2 text-sm">
-                    <ThemeToggle />
+                    <ThemeToggle v-if="colorMode === 'both'" />
                     <Link
                         v-if="user && ['owner', 'admin', 'staff'].includes(user.role || '')"
                         href="/dashboard"
@@ -82,8 +97,7 @@ function submitSearch() {
 
                     <Link
                         href="/cart"
-                        class="relative flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-90"
-                        :style="{ backgroundColor: accentColor }"
+                        class="sf-btn relative flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm"
                     >
                         السلة
                         <span class="flex min-w-5 items-center justify-center rounded-full bg-surface px-1.5 text-[13px] font-extrabold text-k-900">
