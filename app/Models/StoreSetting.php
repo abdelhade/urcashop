@@ -76,7 +76,15 @@ class StoreSetting extends Model
                 $raw = $attributes['storefront'] ?? $value;
                 $decoded = is_string($raw) ? json_decode($raw, true) : null;
 
-                return StorefrontConfig::merge(is_array($decoded) ? $decoded : null);
+                $config = StorefrontConfig::merge(is_array($decoded) ? $decoded : null);
+
+                // Slides keep only the stored path; the browser needs a public URL.
+                $config['home']['carousel']['slides'] = array_map(
+                    fn ($slide) => is_array($slide) ? $slide + ['image_url' => static::mediaUrl($slide['image'] ?? null)] : $slide,
+                    $config['home']['carousel']['slides'],
+                );
+
+                return $config;
             },
             set: fn (array $value) => json_encode($value, JSON_UNESCAPED_UNICODE),
         );

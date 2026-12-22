@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import HomeCarousel from '@/Components/storefront/HomeCarousel.vue';
 import ProductCard, { type CardProduct } from '@/Components/storefront/ProductCard.vue';
 import ProductSection from '@/Components/storefront/ProductSection.vue';
 import { heroImageStyle, type StorefrontConfig } from '@/composables/useStorefrontTheme';
@@ -56,9 +57,11 @@ const badges: Record<string, string> = {
     <Head :title="storeSettings.store_name" />
 
     <StorefrontLayout :store-settings="storeSettings" :initial-search="filters.q">
+        <HomeCarousel v-if="home.carousel.enabled && !filtered" :carousel="home.carousel" />
+
         <section
             v-if="home.hero.enabled"
-            class="sf-hero mb-8 rounded-3xl p-8 sm:p-10"
+            class="sf-hero sf-reveal mb-8 rounded-3xl p-8 sm:p-10"
             :class="storeSettings.banner_url ? ['sf-hero-image', home.hero.overlay ? '' : 'sf-hero-clear'] : []"
             :style="heroImageStyle(storeSettings.banner_url)"
         >
@@ -97,14 +100,14 @@ const badges: Record<string, string> = {
         </div>
 
         <template v-if="showGrid">
-            <h2 v-if="!filtered && sections.length" class="sf-section-title mb-4 text-lg font-extrabold text-k-900">كل المنتجات</h2>
+            <h2 v-if="!filtered && sections.length" class="sf-section-title sf-reveal mb-4 text-lg font-extrabold text-k-900">كل المنتجات</h2>
 
             <div v-if="products.data.length === 0" class="rounded-3xl border border-k-200 bg-surface p-14 text-center">
                 <p class="text-base font-bold text-k-700">لا توجد منتجات متاحة حاليًا في هذا القسم</p>
                 <p class="mt-1 text-xs text-k-400">تفقد المتجر لاحقًا أو جرب البحث بكلمة أخرى</p>
             </div>
 
-            <div v-else class="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+            <div v-else class="sf-grid grid gap-4 sm:gap-6">
                 <ProductCard v-for="product in products.data" :key="product.id" :product="product" :currency="storeSettings.currency" />
             </div>
 

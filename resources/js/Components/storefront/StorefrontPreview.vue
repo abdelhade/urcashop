@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue';
 import { bannerArt, MOTIFS, PRODUCT_NAMES, productArt } from '@/composables/sampleArt';
 import { heroImageStyle, loadFont, type StorefrontConfig, storefrontRootClass, storefrontVars } from '@/composables/useStorefrontTheme';
+import HomeCarousel from './HomeCarousel.vue';
 import ProductCard, { type CardProduct } from './ProductCard.vue';
 
 const props = defineProps<{
@@ -20,7 +21,9 @@ const props = defineProps<{
     compact?: boolean;
 }>();
 
-const rootClass = computed(() => storefrontRootClass(props.config, props.dark));
+const rootClass = computed(() => [...storefrontRootClass(props.config, props.dark), 'sf-preview']);
+const carousel = computed(() => props.config.home.carousel);
+const hasCarousel = computed(() => !props.motif && carousel.value.enabled && carousel.value.slides.some((s) => s.image_url));
 const rootStyle = computed(() => storefrontVars(props.primary, props.config, props.dark));
 
 watch(() => props.config.design.font, (font) => loadFont(font), { immediate: true });
@@ -82,6 +85,7 @@ const headerClass = computed(() =>
             </div>
 
             <div class="space-y-3 p-3">
+                <HomeCarousel v-if="hasCarousel" :carousel="carousel" preview />
                 <div
                     v-if="hero.enabled"
                     class="sf-hero rounded-2xl p-4"
@@ -106,6 +110,8 @@ const headerClass = computed(() =>
 
                 <div class="sf-btn rounded-xl py-2 text-center text-xs font-extrabold">إضافة إلى السلة</div>
             </div>
+
+            <div class="sf-footer border-t border-k-200 bg-surface px-3 py-2 text-[13px] text-k-500">{{ config.footer.text || `© ${storeName}` }}</div>
         </template>
     </div>
 </template>

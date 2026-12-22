@@ -11,6 +11,7 @@ import Tabs, { type TabItem } from '@/Components/Tabs.vue';
 import { countErrors, type ErrorMatcher, firstTabWithErrors } from '@/composables/useTabbedForm';
 import {
     applyPreset,
+    type CarouselSlide,
     type ColorPalette,
     DEFAULT_ACCENT,
     FONT_FAMILIES,
@@ -37,6 +38,23 @@ const props = defineProps<{
     buttonStyles: Record<string, string>;
     buttonShapes: Record<string, string>;
     headerStyles: Record<string, string>;
+    options: {
+        reveals: Record<string, string>;
+        speeds: Record<string, string>;
+        cardHovers: Record<string, string>;
+        buttonHovers: Record<string, string>;
+        heroMotions: Record<string, string>;
+        widths: Record<string, string>;
+        columns: number[];
+        heroHeights: Record<string, string>;
+        heroAligns: Record<string, string>;
+        titleStyles: Record<string, string>;
+        imageRatios: Record<string, string>;
+        cardStyles: Record<string, string>;
+        footerStyles: Record<string, string>;
+        carouselIntervals: number[];
+        maxSlides: number;
+    };
     limits: number[];
     perPage: number[];
     defaults: StorefrontConfig;
@@ -53,6 +71,11 @@ const form = useForm({
     colors: clone(props.settings.storefront.colors),
     design: clone(props.settings.storefront.design),
     header: clone(props.settings.storefront.header),
+    motion: clone(props.settings.storefront.motion),
+    layout: clone(props.settings.storefront.layout),
+    cards: clone(props.settings.storefront.cards),
+    footer: clone(props.settings.storefront.footer),
+    extras: clone(props.settings.storefront.extras),
     home: clone(props.settings.storefront.home),
     product: clone(props.settings.storefront.product),
 });
@@ -62,7 +85,10 @@ const err = (key: string) => (form.errors as Record<string, string | undefined>)
 const tabDefs: { key: string; label: string; matchers: ErrorMatcher[] }[] = [
     { key: 'look', label: 'الثيم والألوان', matchers: ['primary_color', 'theme', 'color_mode', 'colors'] },
     { key: 'design', label: 'التصميم', matchers: ['design'] },
+    { key: 'motion', label: 'الحركة', matchers: ['motion'] },
+    { key: 'layout', label: 'التخطيط والبطاقات', matchers: ['layout', 'cards'] },
     { key: 'brand', label: 'الهيدر والصور', matchers: ['header', 'home.hero.overlay'] },
+    { key: 'extras', label: 'الفوتر والإضافات', matchers: ['footer', 'extras'] },
     { key: 'home', label: 'الصفحة الرئيسية', matchers: ['home'] },
     { key: 'product', label: 'صفحة المنتج', matchers: ['product'] },
 ];
@@ -94,6 +120,10 @@ function applyPresetToForm(preset: Preset) {
     form.colors = next.colors;
     form.design = next.design;
     form.header = next.header;
+    form.motion = next.motion;
+    form.layout = next.layout;
+    form.cards = next.cards;
+    form.footer = next.footer;
     form.home.hero.enabled = next.home.hero.enabled;
     form.home.categories.enabled = next.home.categories.enabled;
     form.home.sections = next.home.sections;
@@ -133,6 +163,71 @@ function removeMedia(kind: 'logo' | 'banner') {
     router.delete(`/dashboard/storefront/media/${kind}`, { preserveScroll: true, preserveState: true });
 }
 
+const slideInput = ref<HTMLInputElement | null>(null);
+const slideBusy = ref(false);
+const slideError = ref('');
+
+function addSlide(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) return;
+
+    slideBusy.value = true;
+    slideError.value = '';
+
+    router.post(
+        '/dashboard/storefront/slides',
+        { file },
+        {
+            forceFormData: true,
+            preserveScroll: true,
+            preserveState: true,
+            onError: (errors) => (slideError.value = errors.file ?? 'تعذر رفع الصورة.'),
+            onFinish: () => (slideBusy.value = false),
+        },
+    );
+}
+
+function deleteSlide(slide: CarouselSlide) {
+    if (!confirm('حذف هذه الشريحة؟')) return;
+
+    router.delete(`/dashboard/storefront/slides/${slide.id}`, { preserveScroll: true, preserveState: true });
+}
+
+function moveSlide(from: number, to: number) {
+    const slides = form.home.carousel.slides;
+    const [moved] = slides.splice(from, 1);
+
+    if (moved) slides.splice(to, 0, moved);
+}
+
+// Uploads and deletions happen on the server right away; keep the text typed so far in the form.
+watch(
+    () => props.settings.storefront.home.carousel.slides,
+    (stored) => {
+        const typed = new Map(form.home.carousel.slides.map((s) => [s.id, s]));
+        const known = new Set(stored.map((s) => s.id));
+        const merged = stored.map((s) => {
+            const mine = typed.get(s.id);
+
+            return mine ? { ...s, title: mine.title, subtitle: mine.subtitle, button: mine.button, link: mine.link } : { ...s };
+        });
+
+        // Keep the user's own order for slides that already existed.
+        const order = form.home.carousel.slides.map((s) => s.id).filter((id) => known.has(id));
+        merged.sort((a, b) => {
+            const ia = order.indexOf(a.id);
+            const ib = order.indexOf(b.id);
+
+            return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib);
+        });
+
+        form.home.carousel.slides = merged;
+    },
+);
+
 onMounted(() => (Object.keys(FONT_FAMILIES) as FontKey[]).forEach(loadFont));
 
 const themeInfo: Record<StorefrontThemeName, string> = {
@@ -164,6 +259,11 @@ const config = computed<StorefrontConfig>(() => ({
     colors: form.colors,
     design: form.design,
     header: form.header,
+    motion: form.motion,
+    layout: form.layout,
+    cards: form.cards,
+    footer: form.footer,
+    extras: form.extras,
     home: form.home,
     product: form.product,
 }));
@@ -386,13 +486,153 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                         </div>
                     </template>
 
+                    <template #motion>
+                        <div class="space-y-5">
+                            <div class="grid gap-5 sm:grid-cols-2">
+                                <div>
+                                    <div :class="groupTitleCls">ظهور العناصر عند التمرير</div>
+                                    <OptionPills v-model="form.motion.reveal" :options="options.reveals" name="reveal" />
+                                    <p class="mt-1 text-[13px] text-k-400">البطاقات والعناوين تظهر بحركة عند الوصول إليها. تتوقف تلقائيًا لمن فعّل «تقليل الحركة» في جهازه.</p>
+                                </div>
+                                <div>
+                                    <div :class="groupTitleCls">سرعة الحركة</div>
+                                    <OptionPills v-model="form.motion.speed" :options="options.speeds" name="speed" />
+                                </div>
+                                <div>
+                                    <div :class="groupTitleCls">تأثير تمرير الماوس على بطاقة المنتج</div>
+                                    <OptionPills v-model="form.motion.card_hover" :options="options.cardHovers" name="card_hover" />
+                                </div>
+                                <div>
+                                    <div :class="groupTitleCls">تأثير الأزرار</div>
+                                    <OptionPills v-model="form.motion.button_hover" :options="options.buttonHovers" name="button_hover" />
+                                </div>
+                                <div>
+                                    <div :class="groupTitleCls">حركة البانر الرئيسي</div>
+                                    <OptionPills v-model="form.motion.hero" :options="options.heroMotions" name="hero_motion" />
+                                    <p class="mt-1 text-[13px] text-k-400">«تقريب بطيء» يعمل مع صورة البانر، و«تدرّج متحرك» يعمل بدونها.</p>
+                                </div>
+                            </div>
+                            <p v-if="err('motion')" :class="errCls">{{ err('motion') }}</p>
+                        </div>
+                    </template>
+
+                    <template #layout>
+                        <div class="space-y-5">
+                            <div class="grid gap-5 sm:grid-cols-2">
+                                <div>
+                                    <div :class="groupTitleCls">عرض الصفحة</div>
+                                    <OptionPills v-model="form.layout.width" :options="options.widths" name="width" />
+                                </div>
+                                <div>
+                                    <div :class="groupTitleCls">عدد أعمدة المنتجات (الشاشات الكبيرة)</div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label
+                                            v-for="n in options.columns"
+                                            :key="n"
+                                            class="cursor-pointer rounded-md border px-3.5 py-1.5 text-xs font-bold transition"
+                                            :class="form.layout.columns === n ? 'border-c-500 bg-c-50 text-k-900' : 'border-k-200 text-k-600 hover:bg-k-50'"
+                                        >
+                                            <input v-model.number="form.layout.columns" type="radio" name="columns" :value="n" class="sr-only" />
+                                            {{ n }}
+                                        </label>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div :class="groupTitleCls">ارتفاع البانر الرئيسي</div>
+                                    <OptionPills v-model="form.layout.hero_height" :options="options.heroHeights" name="hero_height" />
+                                </div>
+                                <div>
+                                    <div :class="groupTitleCls">محاذاة نص البانر</div>
+                                    <OptionPills v-model="form.layout.hero_align" :options="options.heroAligns" name="hero_align" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <div :class="groupTitleCls">شكل عناوين الأقسام</div>
+                                    <OptionPills v-model="form.layout.section_title" :options="options.titleStyles" name="section_title" />
+                                </div>
+                            </div>
+
+                            <div class="space-y-4 border-t border-k-200 pt-4">
+                                <div :class="groupTitleCls">بطاقة المنتج</div>
+                                <div class="grid gap-5 sm:grid-cols-2">
+                                    <div>
+                                        <div :class="labelCls">شكل الصورة</div>
+                                        <OptionPills v-model="form.cards.image_ratio" :options="options.imageRatios" name="image_ratio" />
+                                    </div>
+                                    <div>
+                                        <div :class="labelCls">نمط البطاقة</div>
+                                        <OptionPills v-model="form.cards.style" :options="options.cardStyles" name="card_style" />
+                                    </div>
+                                </div>
+                                <label :class="rowCls">
+                                    <span class="text-xs font-extrabold text-k-900">إظهار اسم التصنيف</span>
+                                    <input v-model="form.cards.show_category" type="checkbox" :class="checkCls" />
+                                </label>
+                                <label :class="rowCls">
+                                    <span class="text-xs font-extrabold text-k-900">إظهار الشارات (جديد / خصم / الأكثر مبيعًا)</span>
+                                    <input v-model="form.cards.show_badges" type="checkbox" :class="checkCls" />
+                                </label>
+                                <label :class="rowCls">
+                                    <span class="text-xs font-extrabold text-k-900">إظهار السعر قبل الخصم</span>
+                                    <input v-model="form.cards.show_compare_price" type="checkbox" :class="checkCls" />
+                                </label>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template #extras>
+                        <div class="space-y-5">
+                            <div class="space-y-2.5">
+                                <div :class="groupTitleCls">الفوتر</div>
+                                <div>
+                                    <label :class="labelCls">نمط الفوتر</label>
+                                    <OptionPills v-model="form.footer.style" :options="options.footerStyles" name="footer_style" />
+                                </div>
+                                <div>
+                                    <label :class="labelCls">نص يظهر في الفوتر (اختياري)</label>
+                                    <input v-model="form.footer.text" type="text" maxlength="200" placeholder="مثال: نشحن لكل المحافظات خلال 3 أيام" :class="inputCls" />
+                                    <p v-if="err('footer.text')" :class="errCls">{{ err('footer.text') }}</p>
+                                </div>
+                                <label :class="rowCls">
+                                    <span class="text-xs font-extrabold text-k-900">إظهار هاتف وبريد المتجر</span>
+                                    <input v-model="form.footer.show_contact" type="checkbox" :class="checkCls" />
+                                </label>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <div :class="groupTitleCls">أزرار عائمة</div>
+                                <label :class="rowCls">
+                                    <span>
+                                        <span class="block text-xs font-extrabold text-k-900">زر واتساب</span>
+                                        <span class="block text-[13px] text-k-500">يفتح محادثة مع رقمك من أسفل الصفحة.</span>
+                                    </span>
+                                    <input v-model="form.extras.whatsapp.enabled" type="checkbox" :class="checkCls" />
+                                </label>
+                                <div v-if="form.extras.whatsapp.enabled" class="grid gap-2.5 sm:grid-cols-2">
+                                    <div>
+                                        <label :class="labelCls">رقم واتساب (بالصيغة الدولية)</label>
+                                        <input v-model="form.extras.whatsapp.number" type="text" dir="ltr" placeholder="201001234567" :class="inputCls" />
+                                        <p v-if="err('extras.whatsapp.number')" :class="errCls">{{ err('extras.whatsapp.number') }}</p>
+                                    </div>
+                                    <div>
+                                        <label :class="labelCls">رسالة جاهزة (اختياري)</label>
+                                        <input v-model="form.extras.whatsapp.message" type="text" maxlength="200" placeholder="مرحبًا، عندي استفسار عن منتج" :class="inputCls" />
+                                    </div>
+                                </div>
+                                <label :class="rowCls">
+                                    <span class="text-xs font-extrabold text-k-900">زر «العودة للأعلى»</span>
+                                    <input v-model="form.extras.scroll_top" type="checkbox" :class="checkCls" />
+                                </label>
+                            </div>
+                        </div>
+                    </template>
+
                     <template #brand>
                         <div class="space-y-5">
                             <div class="space-y-4">
                                 <div :class="groupTitleCls">الصور</div>
                                 <ImageUploader
                                     label="الشعار"
-                                    hint="PNG أو WEBP بخلفية شفافة، حتى 2 ميجابايت. يظهر في الهيدر بدل الحرف الأول."
+                                    hint="PNG أو WEBP بخلفية شفافة، حتى 8 ميجابايت. يظهر في الهيدر بدل الحرف الأول."
                                     :url="media.logo"
                                     :busy="uploading === 'logo'"
                                     :error="mediaError.logo"
@@ -401,7 +641,7 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                 />
                                 <ImageUploader
                                     label="صورة البانر"
-                                    hint="مقاس مقترح 1600×600، حتى 4 ميجابايت. تظهر خلف عنوان الصفحة الرئيسية."
+                                    hint="مقاس مقترح 1600×600، حتى 8 ميجابايت. تظهر خلف عنوان الصفحة الرئيسية."
                                     wide
                                     :url="media.banner"
                                     :busy="uploading === 'banner'"
@@ -448,6 +688,81 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
 
                     <template #home>
                         <div class="space-y-5">
+                            <div class="space-y-2.5">
+                                <div :class="groupTitleCls">كاروسيل الصور</div>
+                                <label :class="rowCls">
+                                    <span>
+                                        <span class="block text-xs font-extrabold text-k-900">إظهار كاروسيل في أعلى الصفحة الرئيسية</span>
+                                        <span class="block text-[13px] text-k-500">شرائح صور متحركة بعنوان وزر ورابط لكل شريحة.</span>
+                                    </span>
+                                    <input v-model="form.home.carousel.enabled" type="checkbox" :class="checkCls" />
+                                </label>
+                                <p v-if="err('home.carousel.slides')" :class="errCls">{{ err('home.carousel.slides') }}</p>
+
+                                <template v-if="form.home.carousel.enabled || form.home.carousel.slides.length">
+                                    <div class="grid gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label :class="labelCls">التبديل التلقائي كل</label>
+                                            <div class="flex items-center gap-2">
+                                                <select v-model.number="form.home.carousel.interval" :disabled="!form.home.carousel.autoplay" :class="[inputCls, '!w-auto']">
+                                                    <option v-for="n in options.carouselIntervals" :key="n" :value="n">{{ n }} ثوانٍ</option>
+                                                </select>
+                                                <label class="flex items-center gap-1.5 text-[13px] font-bold text-k-600">
+                                                    <input v-model="form.home.carousel.autoplay" type="checkbox" :class="checkCls" />
+                                                    تلقائي
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">الارتفاع</label>
+                                            <OptionPills v-model="form.home.carousel.height" :options="options.heroHeights" name="carousel_height" />
+                                        </div>
+                                        <label class="flex items-center gap-2 text-xs font-bold text-k-700">
+                                            <input v-model="form.home.carousel.arrows" type="checkbox" :class="checkCls" />
+                                            أسهم التنقل
+                                        </label>
+                                        <label class="flex items-center gap-2 text-xs font-bold text-k-700">
+                                            <input v-model="form.home.carousel.dots" type="checkbox" :class="checkCls" />
+                                            نقاط الشرائح
+                                        </label>
+                                    </div>
+
+                                    <div v-for="(slide, i) in form.home.carousel.slides" :key="slide.id" class="flex gap-3 rounded-lg border border-k-200 bg-k-50 p-2.5">
+                                        <img v-if="slide.image_url" :src="slide.image_url" alt="" class="h-20 w-32 shrink-0 rounded-md object-cover" />
+                                        <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                                            <input v-model="slide.title" type="text" maxlength="120" placeholder="العنوان" :class="inputCls" />
+                                            <input v-model="slide.subtitle" type="text" maxlength="200" placeholder="الوصف" :class="inputCls" />
+                                            <input v-model="slide.button" type="text" maxlength="40" placeholder="نص الزر (اختياري)" :class="inputCls" />
+                                            <div>
+                                                <input v-model="slide.link" type="text" dir="ltr" maxlength="255" placeholder="/?category=shoes أو https://..." :class="inputCls" />
+                                                <p v-if="err(`home.carousel.slides.${i}.link`)" :class="errCls">{{ err(`home.carousel.slides.${i}.link`) }}</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex shrink-0 flex-col items-center justify-between">
+                                            <div class="flex flex-col gap-1">
+                                                <button type="button" :disabled="i === 0" class="rounded border border-k-200 px-1.5 text-xs text-k-600 hover:bg-k-100 disabled:opacity-30" aria-label="أعلى" @click="moveSlide(i, i - 1)">▲</button>
+                                                <button type="button" :disabled="i === form.home.carousel.slides.length - 1" class="rounded border border-k-200 px-1.5 text-xs text-k-600 hover:bg-k-100 disabled:opacity-30" aria-label="أسفل" @click="moveSlide(i, i + 1)">▼</button>
+                                            </div>
+                                            <button type="button" class="text-[13px] font-bold text-m-600 hover:underline" @click="deleteSlide(slide)">حذف</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            :disabled="slideBusy || form.home.carousel.slides.length >= options.maxSlides"
+                                            class="rounded-md bg-kd-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-kd-900 disabled:opacity-50"
+                                            @click="slideInput?.click()"
+                                        >
+                                            {{ slideBusy ? 'جاري الرفع...' : '+ إضافة شريحة' }}
+                                        </button>
+                                        <span class="text-[13px] text-k-400">حتى {{ options.maxSlides }} شرائح، كل صورة حتى 8 ميجابايت (مقاس مقترح 1600×600). الرفع والحذف فوري، أما النصوص والترتيب فيُحفظان بزر «حفظ».</span>
+                                        <input ref="slideInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" @change="addSlide" />
+                                    </div>
+                                    <p v-if="slideError" :class="errCls">{{ slideError }}</p>
+                                </template>
+                            </div>
+
                             <div class="space-y-2.5">
                                 <div :class="groupTitleCls">الواجهة العلوية</div>
                                 <div>

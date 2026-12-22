@@ -713,3 +713,414 @@
 .sf-root .sf-hero.sf-hero-image p {
     color: inherit;
 }
+
+/* ==========================================================================
+ * Layout, cards, footer, motion and carousel options.
+ * Each option is a class on `.sf-root` (see storefrontRootClass), so the live
+ * preview in the dashboard and the real storefront share exactly these rules.
+ * ========================================================================== */
+
+.sf-root {
+    --sf-dur: 0.5s;
+}
+
+.sf-root.sf-speed-fast {
+    --sf-dur: 0.25s;
+}
+
+.sf-root.sf-speed-slow {
+    --sf-dur: 0.9s;
+}
+
+/* ---------- container width ---------- */
+.sf-root .sf-container {
+    max-width: 80rem;
+}
+
+.sf-root.sf-width-narrow .sf-container {
+    max-width: 64rem;
+}
+
+.sf-root.sf-width-wide .sf-container {
+    max-width: 96rem;
+}
+
+/* ---------- product grid columns (phones always show 2) ---------- */
+.sf-root .sf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 48rem) {
+    .sf-root .sf-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .sf-root.sf-cols-2 .sf-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .sf-root.sf-cols-3 .sf-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .sf-root.sf-cols-4 .sf-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .sf-root.sf-cols-5 .sf-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+/* ---------- hero size, alignment ---------- */
+.sf-root.sf-herosize-compact .sf-hero {
+    padding-block: 1.25rem;
+}
+
+.sf-root.sf-herosize-tall .sf-hero {
+    padding-block: 4.5rem;
+}
+
+.sf-root.sf-herosize-compact .sf-hero.sf-hero-image {
+    min-height: 9rem;
+}
+
+.sf-root.sf-herosize-tall .sf-hero.sf-hero-image {
+    min-height: 22rem;
+}
+
+.sf-root.sf-heroalign-center .sf-hero {
+    text-align: center;
+}
+
+.sf-root.sf-heroalign-center .sf-hero p {
+    margin-inline: auto;
+}
+
+.sf-root.sf-heroalign-center .sf-hero.sf-hero-image {
+    align-items: center;
+}
+
+/* ---------- section titles ---------- */
+.sf-root.sf-title-plain .sf-section-title::before {
+    display: none;
+}
+
+.sf-root.sf-title-underline .sf-section-title {
+    position: relative;
+    display: block;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-k-200);
+}
+
+.sf-root.sf-title-underline .sf-section-title::before {
+    display: none;
+}
+
+.sf-root.sf-title-underline .sf-section-title::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: -1px;
+    width: 3.5rem;
+    height: 3px;
+    background: var(--sf-accent);
+}
+
+.sf-root.sf-title-center .sf-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    text-align: center;
+}
+
+.sf-root.sf-title-center .sf-section-title::before,
+.sf-root.sf-title-center .sf-section-title::after {
+    content: '';
+    display: block;
+    flex: 1;
+    width: auto;
+    height: 1px;
+    margin: 0;
+    background: var(--color-k-300);
+    border-radius: 0;
+    position: static;
+}
+
+/* ---------- product cards ---------- */
+.sf-root .sf-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.sf-root .sf-card-img img {
+    transition: transform 0.5s ease;
+}
+
+.sf-root.sf-ratio-portrait .sf-card-img {
+    aspect-ratio: 3 / 4;
+}
+
+.sf-root.sf-ratio-landscape .sf-card-img {
+    aspect-ratio: 4 / 3;
+}
+
+.sf-root.sf-cardstyle-shadow .sf-card {
+    border-color: transparent;
+    box-shadow: 0 2px 16px -4px rgb(0 0 0 / 0.2);
+}
+
+.sf-root.sf-cardstyle-flat .sf-card {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.sf-root.sf-hide-category .sf-card-cat,
+.sf-root.sf-hide-compare .sf-card-compare,
+.sf-root.sf-hide-badges .sf-card .sf-badge {
+    display: none;
+}
+
+.sf-root.sf-cardhover-shadow .sf-card:hover {
+    box-shadow: 0 12px 28px -10px rgb(0 0 0 / 0.3);
+}
+
+.sf-root.sf-cardhover-shadow .sf-card:hover .sf-card-img img,
+.sf-root.sf-cardhover-zoom .sf-card:hover .sf-card-img img {
+    transform: scale(1.07);
+}
+
+.sf-root.sf-cardhover-lift .sf-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 32px -14px rgb(0 0 0 / 0.35);
+}
+
+.sf-root.sf-cardhover-glow .sf-card:hover {
+    border-color: var(--sf-primary);
+    box-shadow: 0 0 0 1px var(--sf-primary), 0 10px 30px -8px color-mix(in srgb, var(--sf-primary) 60%, transparent);
+}
+
+/* ---------- button hover / press ---------- */
+.sf-root[class*='sf-bhover-'] .sf-btn {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.sf-root.sf-bhover-lift .sf-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -8px color-mix(in srgb, var(--sf-primary) 65%, transparent);
+}
+
+.sf-root.sf-bhover-grow .sf-btn:hover:not(:disabled) {
+    transform: scale(1.05);
+}
+
+.sf-root.sf-bhover-glow .sf-btn:hover:not(:disabled) {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sf-primary) 30%, transparent);
+}
+
+.sf-root[class*='sf-bhover-'] .sf-btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+/* ---------- reveal on scroll (the layout adds .sf-in once an element is visible) ---------- */
+@keyframes sf-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes sf-rise {
+    from {
+        opacity: 0;
+        transform: translateY(22px);
+    }
+}
+
+@keyframes sf-zoom {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+}
+
+.sf-root.sf-reveal-fade .sf-reveal:not(.sf-in),
+.sf-root.sf-reveal-rise .sf-reveal:not(.sf-in),
+.sf-root.sf-reveal-zoom .sf-reveal:not(.sf-in) {
+    opacity: 0;
+}
+
+.sf-root.sf-reveal-fade .sf-reveal.sf-in {
+    animation: sf-fade var(--sf-dur) ease backwards;
+}
+
+.sf-root.sf-reveal-rise .sf-reveal.sf-in {
+    animation: sf-rise var(--sf-dur) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.sf-root.sf-reveal-zoom .sf-reveal.sf-in {
+    animation: sf-zoom var(--sf-dur) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.sf-root .sf-grid > .sf-reveal:nth-child(4n + 2) {
+    animation-delay: 0.07s;
+}
+
+.sf-root .sf-grid > .sf-reveal:nth-child(4n + 3) {
+    animation-delay: 0.14s;
+}
+
+.sf-root .sf-grid > .sf-reveal:nth-child(4n + 4) {
+    animation-delay: 0.21s;
+}
+
+/* ---------- hero motion ---------- */
+@keyframes sf-kenburns {
+    to {
+        transform: scale(1.12);
+    }
+}
+
+@keyframes sf-shift {
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+.sf-root.sf-heromotion-zoom .sf-hero.sf-hero-image {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: none;
+}
+
+.sf-root.sf-heromotion-zoom .sf-hero.sf-hero-image::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(rgb(0 0 0 / var(--sf-overlay, 0.5)), rgb(0 0 0 / var(--sf-overlay, 0.5))), var(--sf-hero-image) center / cover no-repeat;
+    animation: sf-kenburns 18s ease-in-out infinite alternate;
+}
+
+.sf-root.sf-heromotion-shift .sf-hero:not(.sf-hero-image) {
+    background: linear-gradient(120deg, var(--sf-primary), color-mix(in srgb, var(--sf-accent) 75%, var(--sf-primary)), var(--sf-primary));
+    background-size: 220% 220%;
+    color: var(--sf-on-primary);
+    animation: sf-shift 9s ease-in-out infinite;
+}
+
+/* The dashboard preview has no scroll observer, so it shows everything right away. */
+.sf-root.sf-preview .sf-reveal {
+    opacity: 1 !important;
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sf-root .sf-reveal {
+        opacity: 1 !important;
+        animation: none !important;
+    }
+
+    .sf-root .sf-hero,
+    .sf-root .sf-hero::before,
+    .sf-root .sf-card,
+    .sf-root .sf-btn {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ---------- footer ---------- */
+.sf-root.sf-footer-dark .sf-footer {
+    background: #141213;
+    border-color: transparent;
+    color: #d4d4d8;
+}
+
+.sf-root.sf-footer-primary .sf-footer {
+    background: var(--sf-primary);
+    border-color: transparent;
+    color: var(--sf-on-primary);
+}
+
+.sf-root.sf-footer-dark .sf-footer :is(.text-k-500, .text-k-700),
+.sf-root.sf-footer-primary .sf-footer :is(.text-k-500, .text-k-700) {
+    color: inherit;
+}
+
+/* ---------- floating buttons ---------- */
+.sf-fab {
+    position: fixed;
+    bottom: 1.25rem;
+    z-index: 30;
+    display: flex;
+    width: 3rem;
+    height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    box-shadow: 0 8px 22px -6px rgb(0 0 0 / 0.4);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.sf-fab:hover {
+    transform: scale(1.08);
+}
+
+/* ---------- carousel ---------- */
+.sf-carousel {
+    position: relative;
+    overflow: hidden;
+    height: 18rem;
+    background: var(--color-k-900);
+    color: #ffffff;
+}
+
+.sf-carousel[data-height='compact'] {
+    height: 11rem;
+}
+
+.sf-carousel[data-height='tall'] {
+    height: 28rem;
+}
+
+@media (max-width: 40rem) {
+    .sf-carousel {
+        height: 13rem;
+    }
+
+    .sf-carousel[data-height='compact'] {
+        height: 9rem;
+    }
+
+    .sf-carousel[data-height='tall'] {
+        height: 18rem;
+    }
+}
+
+.sf-root.sf-preview .sf-carousel {
+    height: 7rem;
+    border-radius: 1rem;
+}
+
+.sf-carousel-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--sf-dur, 0.5s) ease;
+}
+
+.sf-carousel-slide.is-active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.sf-carousel-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.65), rgb(0 0 0 / 0.05) 70%);
+}

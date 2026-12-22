@@ -160,6 +160,114 @@ class StorefrontSettingsTest extends TestCase
         $this->assertNull(StoreSetting::current()->fresh()->toArray()['banner_url']);
     }
 
+    public function test_motion_layout_cards_footer_and_extras_are_saved_and_validated(): void
+    {
+        $payload = $this->payload();
+        $payload['motion'] = ['reveal' => 'rise', 'speed' => 'slow', 'card_hover' => 'glow', 'button_hover' => 'grow', 'hero' => 'zoom'];
+        $payload['layout'] = ['width' => 'wide', 'columns' => 5, 'hero_height' => 'tall', 'hero_align' => 'center', 'section_title' => 'center'];
+        $payload['cards'] = ['image_ratio' => 'portrait', 'style' => 'flat', 'show_category' => false, 'show_badges' => false, 'show_compare_price' => false];
+        $payload['footer'] = ['style' => 'dark', 'text' => '  شحن لكل المحافظات  ', 'show_contact' => false];
+        $payload['extras'] = ['whatsapp' => ['enabled' => true, 'number' => '+20 100-123 4567', 'message' => 'مرحبا'], 'scroll_top' => true];
+
+        $this->save($payload);
+
+        $saved = StoreSetting::current()->fresh()->storefront;
+        $this->assertSame($payload['motion'], $saved['motion']);
+        $this->assertSame(5, $saved['layout']['columns']);
+        $this->assertSame('portrait', $saved['cards']['image_ratio']);
+        $this->assertFalse($saved['cards']['show_badges']);
+        $this->assertSame('شحن لكل المحافظات', $saved['footer']['text']);
+        $this->assertSame('201001234567', $saved['extras']['whatsapp']['number']);
+        $this->assertTrue($saved['extras']['scroll_top']);
+
+        foreach ([
+            ['motion', 'reveal', 'spin'],
+            ['motion', 'card_hover', 'explode'],
+            ['layout', 'columns', 7],
+            ['layout', 'width', 'huge'],
+            ['cards', 'image_ratio', 'circle'],
+            ['footer', 'style', 'neon'],
+        ] as [$group, $field, $value]) {
+            $bad = $this->payload();
+            $bad[$group][$field] = $value;
+            $this->assertValidationFails($bad, "{$group}.{$field}");
+        }
+
+        $noNumber = $this->payload();
+        $noNumber['extras']['whatsapp'] = ['enabled' => true, 'number' => '', 'message' => ''];
+        $this->assertValidationFails($noNumber, 'extras.whatsapp.number');
+
+        $badNumber = $this->payload();
+        $badNumber['extras']['whatsapp'] = ['enabled' => false, 'number' => 'call me', 'message' => ''];
+        $this->assertValidationFails($badNumber, 'extras.whatsapp.number');
+    }
+
+    public function test_carousel_slides_are_uploaded_edited_reordered_and_removed(): void
+    {
+        Storage::fake('public');
+        $controller = app(StorefrontSettingsController::class);
+
+        $controller->addSlide($this->fileRequest(UploadedFile::fake()->image('a.jpg', 1600, 600)));
+        $controller->addSlide($this->fileRequest(UploadedFile::fake()->image('b.png', 1600, 600)));
+
+        $slides = StoreSetting::current()->fresh()->storefront['home']['carousel']['slides'];
+        $this->assertCount(2, $slides);
+        $this->assertNotNull($slides[0]['image_url']);
+        Storage::disk('public')->assertExists($slides[0]['image']);
+
+        // Reorder, edit text, and try to smuggle in a foreign image path and an unknown slide.
+        $payload = $this->payload();
+        $payload['home']['carousel'] = [
+            'enabled' => true, 'autoplay' => true, 'interval' => 8, 'arrows' => true, 'dots' => false, 'height' => 'tall',
+            'slides' => [
+                ['id' => $slides[1]['id'], 'image' => 'evil/path.png', 'title' => 'الثانية', 'subtitle' => '', 'button' => 'تسوق', 'link' => '/?category=x'],
+                ['id' => 'does-not-exist', 'title' => 'x', 'subtitle' => '', 'button' => '', 'link' => ''],
+                ['id' => $slides[0]['id'], 'title' => 'الأولى', 'subtitle' => 'وصف', 'button' => '', 'link' => 'https://example.com'],
+            ],
+        ];
+        $this->save($payload);
+
+        $saved = StoreSetting::current()->fresh()->storefront['home']['carousel'];
+        $this->assertSame(8, $saved['interval']);
+        $this->assertSame('tall', $saved['height']);
+        $this->assertSame([$slides[1]['id'], $slides[0]['id']], array_column($saved['slides'], 'id'));
+        $this->assertSame($slides[1]['image'], $saved['slides'][0]['image']);
+        $this->assertSame('الثانية', $saved['slides'][0]['title']);
+
+        $bad = $payload;
+        $bad['home']['carousel']['slides'][0]['link'] = 'javascript:alert(1)';
+        $this->assertValidationFails($bad, 'home.carousel.slides.0.link');
+
+        // Omitting a slide from the form deletes it and its file; removeSlide does the same on demand.
+        $payload['home']['carousel']['slides'] = [$payload['home']['carousel']['slides'][0]];
+        $this->save($payload);
+        Storage::disk('public')->assertMissing($slides[0]['image']);
+
+        $controller->removeSlide($slides[1]['id']);
+        Storage::disk('public')->assertMissing($slides[1]['image']);
+        $this->assertSame([], StoreSetting::current()->fresh()->storefront['home']['carousel']['slides']);
+
+        $enabledEmpty = $this->payload();
+        $enabledEmpty['home']['carousel']['enabled'] = true;
+        $this->assertValidationFails($enabledEmpty, 'home.carousel.slides');
+    }
+
+    public function test_images_up_to_eight_megabytes_are_accepted(): void
+    {
+        Storage::fake('public');
+        $controller = app(StorefrontSettingsController::class);
+
+        $controller->uploadMedia($this->fileRequest(UploadedFile::fake()->image('big.jpg', 800, 600)->size(8000)), 'banner');
+        $this->assertNotNull(StoreSetting::current()->fresh()->banner_path);
+
+        try {
+            $controller->uploadMedia($this->fileRequest(UploadedFile::fake()->image('huge.jpg', 800, 600)->size(8500)), 'banner');
+            $this->fail('Expected a validation error');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('file', $e->errors());
+        }
+    }
+
     public function test_media_upload_rejects_non_images(): void
     {
         Storage::fake('public');
@@ -244,6 +352,11 @@ class StorefrontSettingsTest extends TestCase
             'colors' => $defaults['colors'],
             'design' => $defaults['design'],
             'header' => $defaults['header'],
+            'motion' => $defaults['motion'],
+            'layout' => $defaults['layout'],
+            'cards' => $defaults['cards'],
+            'footer' => $defaults['footer'],
+            'extras' => $defaults['extras'],
             'home' => $defaults['home'],
             'product' => $defaults['product'],
         ];

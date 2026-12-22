@@ -36,14 +36,87 @@ export interface HeaderConfig {
     show_search: boolean;
 }
 
+export type RevealKey = 'none' | 'fade' | 'rise' | 'zoom';
+export type SpeedKey = 'fast' | 'normal' | 'slow';
+export type CardHover = 'none' | 'shadow' | 'lift' | 'zoom' | 'glow';
+export type ButtonHover = 'none' | 'lift' | 'grow' | 'glow';
+export type HeroMotion = 'none' | 'zoom' | 'shift';
+export type WidthKey = 'narrow' | 'normal' | 'wide';
+export type HeroHeight = 'compact' | 'normal' | 'tall';
+export type TitleStyle = 'bar' | 'plain' | 'underline' | 'center';
+export type ImageRatio = 'square' | 'portrait' | 'landscape';
+export type CardStyle = 'border' | 'shadow' | 'flat';
+export type FooterStyle = 'surface' | 'dark' | 'primary';
+
+export interface MotionConfig {
+    reveal: RevealKey;
+    speed: SpeedKey;
+    card_hover: CardHover;
+    button_hover: ButtonHover;
+    hero: HeroMotion;
+}
+
+export interface LayoutConfig {
+    width: WidthKey;
+    columns: number;
+    hero_height: HeroHeight;
+    hero_align: 'start' | 'center';
+    section_title: TitleStyle;
+}
+
+export interface CardsConfig {
+    image_ratio: ImageRatio;
+    style: CardStyle;
+    show_category: boolean;
+    show_badges: boolean;
+    show_compare_price: boolean;
+}
+
+export interface FooterConfig {
+    style: FooterStyle;
+    text: string;
+    show_contact: boolean;
+}
+
+export interface ExtrasConfig {
+    whatsapp: { enabled: boolean; number: string; message: string };
+    scroll_top: boolean;
+}
+
+export interface CarouselSlide {
+    id: string;
+    image: string;
+    image_url: string | null;
+    title: string;
+    subtitle: string;
+    button: string;
+    link: string;
+}
+
+export interface CarouselConfig {
+    enabled: boolean;
+    autoplay: boolean;
+    interval: number;
+    arrows: boolean;
+    dots: boolean;
+    height: HeroHeight;
+    slides: CarouselSlide[];
+}
+
 export interface StorefrontConfig {
     theme: StorefrontThemeName;
     color_mode: ColorMode;
     colors: { accent: string; light: Palette; dark: Palette };
     design: DesignConfig;
     header: HeaderConfig;
+    motion: MotionConfig;
+    layout: LayoutConfig;
+    cards: CardsConfig;
+    footer: FooterConfig;
+    extras: ExtrasConfig;
     home: {
         announcement: string;
+        carousel: CarouselConfig;
         hero: { enabled: boolean; title: string; subtitle: string; overlay: boolean };
         categories: { enabled: boolean };
         sections: Record<'best_sellers' | 'most_visited' | 'new_arrivals' | 'on_sale', SectionConfig>;
@@ -152,6 +225,7 @@ export function storefrontVars(primary: string, config: StorefrontConfig, dark: 
     const fallback = font.serif ? "'Amiri', 'Cairo', ui-serif, serif" : "'Cairo', ui-sans-serif, system-ui, sans-serif";
 
     const vars: Record<string, string> = {
+        '--sf-cols': String(config.layout?.columns ?? 4),
         '--sf-primary': primary,
         '--sf-accent': accent,
         '--sf-on-primary': onColor(primary),
@@ -210,7 +284,7 @@ export function storefrontVars(primary: string, config: StorefrontConfig, dark: 
 }
 
 export function storefrontRootClass(config: StorefrontConfig, dark = false): string[] {
-    const { design } = config;
+    const { design, motion, layout, cards, footer } = config;
 
     return [
         'sf-root',
@@ -218,6 +292,22 @@ export function storefrontRootClass(config: StorefrontConfig, dark = false): str
         `sf-theme-${config.theme}`,
         `sf-btnstyle-${design.button_style}`,
         design.button_shape !== 'theme' ? `sf-btnshape-${design.button_shape}` : '',
+        `sf-reveal-${motion.reveal}`,
+        `sf-speed-${motion.speed}`,
+        `sf-cardhover-${motion.card_hover}`,
+        motion.button_hover !== 'none' ? `sf-bhover-${motion.button_hover}` : '',
+        motion.hero !== 'none' ? `sf-heromotion-${motion.hero}` : '',
+        `sf-width-${layout.width}`,
+        `sf-cols-${layout.columns}`,
+        `sf-herosize-${layout.hero_height}`,
+        layout.hero_align === 'center' ? 'sf-heroalign-center' : '',
+        `sf-title-${layout.section_title}`,
+        `sf-ratio-${cards.image_ratio}`,
+        `sf-cardstyle-${cards.style}`,
+        cards.show_category ? '' : 'sf-hide-category',
+        cards.show_badges ? '' : 'sf-hide-badges',
+        cards.show_compare_price ? '' : 'sf-hide-compare',
+        `sf-footer-${footer.style}`,
         dark ? 'dark' : '',
     ].filter(Boolean);
 }
@@ -374,6 +464,61 @@ export const PRESETS: Preset[] = [
 
 const emptyPalette = (): Palette => ({ background: null, surface: null, text: null });
 
+interface PresetFx {
+    motion?: Partial<MotionConfig>;
+    layout?: Partial<LayoutConfig>;
+    cards?: Partial<CardsConfig>;
+    footer?: Partial<FooterConfig>;
+}
+
+/** Motion, layout, card and footer choices per preset (anything not listed stays at its default). */
+const PRESET_FX: Record<string, PresetFx> = {
+    fashion: {
+        motion: { reveal: 'fade', speed: 'slow', card_hover: 'zoom' },
+        layout: { section_title: 'center', hero_align: 'center', width: 'wide', columns: 3 },
+        cards: { image_ratio: 'portrait', style: 'flat' },
+        footer: { style: 'dark' },
+    },
+    tech: {
+        motion: { reveal: 'rise', card_hover: 'glow', button_hover: 'glow', hero: 'shift' },
+        cards: { style: 'shadow' },
+        footer: { style: 'dark' },
+    },
+    food: {
+        motion: { reveal: 'rise', card_hover: 'lift', button_hover: 'grow' },
+        layout: { section_title: 'underline', hero_height: 'tall' },
+        cards: { image_ratio: 'landscape', style: 'shadow' },
+        footer: { style: 'primary' },
+    },
+    gifts: {
+        motion: { reveal: 'zoom', speed: 'slow', card_hover: 'lift', button_hover: 'grow' },
+        layout: { section_title: 'center', hero_align: 'center', columns: 3 },
+        cards: { style: 'shadow' },
+    },
+    home: {
+        motion: { reveal: 'fade', card_hover: 'zoom' },
+        layout: { section_title: 'plain', width: 'wide', columns: 3 },
+        cards: { image_ratio: 'landscape', style: 'flat' },
+    },
+    beauty: {
+        motion: { reveal: 'rise', card_hover: 'lift', button_hover: 'lift' },
+        layout: { section_title: 'center', hero_align: 'center' },
+        cards: { image_ratio: 'portrait', style: 'shadow' },
+    },
+    street: {
+        motion: { speed: 'fast', card_hover: 'lift', button_hover: 'grow' },
+        layout: { hero_height: 'tall', columns: 5 },
+        footer: { style: 'dark' },
+    },
+};
+
+export const FX_DEFAULTS = {
+    motion: { reveal: 'none', speed: 'normal', card_hover: 'shadow', button_hover: 'none', hero: 'none' } as MotionConfig,
+    layout: { width: 'normal', columns: 4, hero_height: 'normal', hero_align: 'start', section_title: 'bar' } as LayoutConfig,
+    cards: { image_ratio: 'square', style: 'border', show_category: true, show_badges: true, show_compare_price: true } as CardsConfig,
+    footer: { style: 'surface', show_contact: true } as Pick<FooterConfig, 'style' | 'show_contact'>,
+};
+
 /** Applies a preset onto a config; texts, images and the product grid size are left alone. */
 export function applyPreset(config: StorefrontConfig, preset: Preset): StorefrontConfig {
     const next: StorefrontConfig = JSON.parse(JSON.stringify(config));
@@ -383,6 +528,11 @@ export function applyPreset(config: StorefrontConfig, preset: Preset): Storefron
     next.colors = { accent: preset.accent, light: emptyPalette(), dark: emptyPalette() };
     next.design = { ...preset.design };
     next.header = { ...preset.header };
+    const fx = PRESET_FX[preset.key] ?? {};
+    next.motion = { ...FX_DEFAULTS.motion, ...fx.motion };
+    next.layout = { ...FX_DEFAULTS.layout, ...fx.layout };
+    next.cards = { ...FX_DEFAULTS.cards, ...fx.cards };
+    next.footer = { ...next.footer, ...FX_DEFAULTS.footer, ...fx.footer };
     next.home.hero.enabled = preset.home.hero;
     next.home.categories.enabled = preset.home.categories;
 

@@ -8,6 +8,7 @@ use App\Support\StorefrontConfig;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -18,8 +19,16 @@ class StorefrontSettingsController extends Controller
 {
     /** Uploadable images: kind => [store_settings column, max size in KB]. */
     private const MEDIA = [
-        'logo' => ['column' => 'logo_path', 'max' => 2048, 'label' => 'الشعار'],
-        'banner' => ['column' => 'banner_path', 'max' => 4096, 'label' => 'صورة البانر'],
+        'logo' => ['column' => 'logo_path', 'max' => 8192, 'label' => 'الشعار'],
+        'banner' => ['column' => 'banner_path', 'max' => 8192, 'label' => 'صورة البانر'],
+    ];
+
+    private const IMAGE_RULES = ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'];
+
+    private const IMAGE_MESSAGES = [
+        'file.image' => 'الملف يجب أن يكون صورة.',
+        'file.mimes' => 'الصيغ المسموحة: JPG وPNG وWEBP وGIF.',
+        'file.max' => 'الحد الأقصى لحجم الصورة 8 ميجابايت.',
     ];
 
     public function edit(): InertiaResponse
@@ -44,6 +53,23 @@ class StorefrontSettingsController extends Controller
             'buttonStyles' => StorefrontConfig::BUTTON_STYLES,
             'buttonShapes' => StorefrontConfig::BUTTON_SHAPES,
             'headerStyles' => StorefrontConfig::HEADER_STYLES,
+            'options' => [
+                'reveals' => StorefrontConfig::REVEALS,
+                'speeds' => StorefrontConfig::SPEEDS,
+                'cardHovers' => StorefrontConfig::CARD_HOVERS,
+                'buttonHovers' => StorefrontConfig::BUTTON_HOVERS,
+                'heroMotions' => StorefrontConfig::HERO_MOTIONS,
+                'widths' => StorefrontConfig::WIDTHS,
+                'columns' => StorefrontConfig::COLUMNS,
+                'heroHeights' => StorefrontConfig::HERO_HEIGHTS,
+                'heroAligns' => StorefrontConfig::HERO_ALIGNS,
+                'titleStyles' => StorefrontConfig::TITLE_STYLES,
+                'imageRatios' => StorefrontConfig::IMAGE_RATIOS,
+                'cardStyles' => StorefrontConfig::CARD_STYLES,
+                'footerStyles' => StorefrontConfig::FOOTER_STYLES,
+                'carouselIntervals' => StorefrontConfig::CAROUSEL_INTERVALS,
+                'maxSlides' => StorefrontConfig::MAX_SLIDES,
+            ],
             'limits' => StorefrontConfig::LIMITS,
             'perPage' => StorefrontConfig::PER_PAGE,
             'defaults' => StorefrontConfig::defaults(),
@@ -76,7 +102,41 @@ class StorefrontSettingsController extends Controller
             'header.show_name' => ['required', 'boolean'],
             'header.show_tagline' => ['required', 'boolean'],
             'header.show_search' => ['required', 'boolean'],
+            'motion.reveal' => ['required', Rule::in(array_keys(StorefrontConfig::REVEALS))],
+            'motion.speed' => ['required', Rule::in(array_keys(StorefrontConfig::SPEEDS))],
+            'motion.card_hover' => ['required', Rule::in(array_keys(StorefrontConfig::CARD_HOVERS))],
+            'motion.button_hover' => ['required', Rule::in(array_keys(StorefrontConfig::BUTTON_HOVERS))],
+            'motion.hero' => ['required', Rule::in(array_keys(StorefrontConfig::HERO_MOTIONS))],
+            'layout.width' => ['required', Rule::in(array_keys(StorefrontConfig::WIDTHS))],
+            'layout.columns' => ['required', 'integer', Rule::in(StorefrontConfig::COLUMNS)],
+            'layout.hero_height' => ['required', Rule::in(array_keys(StorefrontConfig::HERO_HEIGHTS))],
+            'layout.hero_align' => ['required', Rule::in(array_keys(StorefrontConfig::HERO_ALIGNS))],
+            'layout.section_title' => ['required', Rule::in(array_keys(StorefrontConfig::TITLE_STYLES))],
+            'cards.image_ratio' => ['required', Rule::in(array_keys(StorefrontConfig::IMAGE_RATIOS))],
+            'cards.style' => ['required', Rule::in(array_keys(StorefrontConfig::CARD_STYLES))],
+            'cards.show_category' => ['required', 'boolean'],
+            'cards.show_badges' => ['required', 'boolean'],
+            'cards.show_compare_price' => ['required', 'boolean'],
+            'footer.style' => ['required', Rule::in(array_keys(StorefrontConfig::FOOTER_STYLES))],
+            'footer.text' => ['nullable', 'string', 'max:200'],
+            'footer.show_contact' => ['required', 'boolean'],
+            'extras.whatsapp.enabled' => ['required', 'boolean'],
+            'extras.whatsapp.number' => ['nullable', 'required_if:extras.whatsapp.enabled,true', 'string', 'regex:/^\+?[0-9\s\-]{8,20}$/'],
+            'extras.whatsapp.message' => ['nullable', 'string', 'max:200'],
+            'extras.scroll_top' => ['required', 'boolean'],
             'home.announcement' => ['nullable', 'string', 'max:160'],
+            'home.carousel.enabled' => ['required', 'boolean'],
+            'home.carousel.autoplay' => ['required', 'boolean'],
+            'home.carousel.interval' => ['required', 'integer', Rule::in(StorefrontConfig::CAROUSEL_INTERVALS)],
+            'home.carousel.arrows' => ['required', 'boolean'],
+            'home.carousel.dots' => ['required', 'boolean'],
+            'home.carousel.height' => ['required', Rule::in(array_keys(StorefrontConfig::HERO_HEIGHTS))],
+            'home.carousel.slides' => ['nullable', 'array', 'max:'.StorefrontConfig::MAX_SLIDES],
+            'home.carousel.slides.*.id' => ['required', 'string'],
+            'home.carousel.slides.*.title' => ['nullable', 'string', 'max:120'],
+            'home.carousel.slides.*.subtitle' => ['nullable', 'string', 'max:200'],
+            'home.carousel.slides.*.button' => ['nullable', 'string', 'max:40'],
+            'home.carousel.slides.*.link' => ['nullable', 'string', 'max:255', 'regex:/^(\/|https?:\/\/)/'],
             'home.hero.enabled' => ['required', 'boolean'],
             'home.hero.overlay' => ['required', 'boolean'],
             'home.hero.title' => ['nullable', 'string', 'max:120'],
@@ -100,7 +160,22 @@ class StorefrontSettingsController extends Controller
             $rules += $section("product.{$key}");
         }
 
-        $data = $request->validate($rules, ['regex' => 'اللون يجب أن يكون بصيغة #RRGGBB.']);
+        $data = $request->validate($rules, [
+            'regex' => 'القيمة غير صالحة.',
+            'primary_color.regex' => 'اللون يجب أن يكون بصيغة #RRGGBB.',
+            'colors.accent.regex' => 'اللون يجب أن يكون بصيغة #RRGGBB.',
+            'colors.*.*.regex' => 'اللون يجب أن يكون بصيغة #RRGGBB.',
+            'extras.whatsapp.number.regex' => 'رقم واتساب غير صالح، اكتبه بالصيغة الدولية مثل 201001234567.',
+            'extras.whatsapp.number.required_if' => 'أدخل رقم واتساب أو أوقف الزر.',
+            'home.carousel.slides.*.link.regex' => 'الرابط يجب أن يبدأ بـ / أو http:// أو https://.',
+        ]);
+
+        $settings = StoreSetting::current();
+        $slides = $this->normalizeSlides($settings, $data['home']['carousel']['slides'] ?? []);
+
+        if ($data['home']['carousel']['enabled'] && $slides === []) {
+            throw ValidationException::withMessages(['home.carousel.slides' => 'أضف شريحة واحدة على الأقل أو أوقف الكاروسيل.']);
+        }
 
         // A hidden storefront is a broken storefront: at least one way to browse products must remain.
         $browsable = $data['home']['all_products']['enabled']
@@ -110,10 +185,9 @@ class StorefrontSettingsController extends Controller
             throw ValidationException::withMessages(['home.all_products.enabled' => 'فعّل قسم «كل المنتجات» أو قسمًا آخر لعرض المنتجات.']);
         }
 
-        $settings = StoreSetting::current();
         $settings->update([
             'primary_color' => strtolower($data['primary_color']),
-            'storefront' => $this->normalize($data),
+            'storefront' => $this->normalize($data, $slides),
         ]);
 
         return back()->with('success', 'تم حفظ إعدادات واجهة المتجر.');
@@ -123,14 +197,7 @@ class StorefrontSettingsController extends Controller
     {
         $media = self::MEDIA[$kind] ?? abort(404);
 
-        $request->validate(
-            ['file' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:'.$media['max']]],
-            [
-                'file.image' => 'الملف يجب أن يكون صورة.',
-                'file.mimes' => 'الصيغ المسموحة: JPG وPNG وWEBP وGIF.',
-                'file.max' => 'الحد الأقصى لحجم الصورة '.($media['max'] / 1024).' ميجابايت.',
-            ],
-        );
+        $request->validate(['file' => self::IMAGE_RULES], self::IMAGE_MESSAGES);
 
         $settings = StoreSetting::current();
         $this->deleteStored($settings->getRawOriginal($media['column']));
@@ -150,6 +217,57 @@ class StorefrontSettingsController extends Controller
         return back()->with('success', "تم حذف {$media['label']}.");
     }
 
+    /** Adds a carousel slide with its image; titles and links are filled in the form and saved with it. */
+    public function addSlide(Request $request): RedirectResponse
+    {
+        $request->validate(['file' => self::IMAGE_RULES], self::IMAGE_MESSAGES);
+
+        $settings = StoreSetting::current();
+        $config = $this->stored($settings);
+
+        if (count($config['home']['carousel']['slides']) >= StorefrontConfig::MAX_SLIDES) {
+            throw ValidationException::withMessages(['file' => 'الحد الأقصى '.StorefrontConfig::MAX_SLIDES.' شرائح.']);
+        }
+
+        $config['home']['carousel']['slides'][] = [
+            'id' => (string) Str::uuid(),
+            'image' => $request->file('file')->store('storefront', 'public'),
+            'title' => '',
+            'subtitle' => '',
+            'button' => '',
+            'link' => '',
+        ];
+        $settings->update(['storefront' => $config]);
+
+        return back()->with('success', 'تمت إضافة الشريحة.');
+    }
+
+    public function removeSlide(string $id): RedirectResponse
+    {
+        $settings = StoreSetting::current();
+        $config = $this->stored($settings);
+
+        $slides = collect($config['home']['carousel']['slides']);
+        $this->deleteStored($slides->firstWhere('id', $id)['image'] ?? null);
+
+        $config['home']['carousel']['slides'] = $slides->reject(fn ($s) => $s['id'] === $id)->values()->all();
+        $settings->update(['storefront' => $config]);
+
+        return back()->with('success', 'تم حذف الشريحة.');
+    }
+
+    /** The stored tree without the computed image URLs. */
+    private function stored(StoreSetting $settings): array
+    {
+        $config = $settings->storefront;
+        $config['home']['carousel']['slides'] = array_map(
+            fn ($slide) => collect($slide)->except('image_url')->all(),
+            $config['home']['carousel']['slides'],
+        );
+
+        return $config;
+    }
+
     /** Only files this feature uploaded are removed; external URLs are left alone. */
     private function deleteStored(?string $path): void
     {
@@ -161,10 +279,47 @@ class StorefrontSettingsController extends Controller
     }
 
     /**
+     * Submitted slides keep their text but never their image: the picture always comes from what this
+     * store uploaded, matched by id. Slides that were dropped from the form lose their file.
+     *
+     * @param  array<int, array<string, mixed>>  $submitted
+     * @return array<int, array<string, string>>
+     */
+    private function normalizeSlides(StoreSetting $settings, array $submitted): array
+    {
+        $stored = collect($this->stored($settings)['home']['carousel']['slides'])->keyBy('id');
+        $kept = [];
+
+        foreach ($submitted as $slide) {
+            $current = $stored->get($slide['id'] ?? null);
+
+            if ($current === null || isset($kept[$current['id']])) {
+                continue;
+            }
+
+            $kept[$current['id']] = [
+                'id' => $current['id'],
+                'image' => $current['image'],
+                'title' => trim((string) ($slide['title'] ?? '')),
+                'subtitle' => trim((string) ($slide['subtitle'] ?? '')),
+                'button' => trim((string) ($slide['button'] ?? '')),
+                'link' => trim((string) ($slide['link'] ?? '')),
+            ];
+        }
+
+        foreach ($stored->diffKeys($kept) as $dropped) {
+            $this->deleteStored($dropped['image'] ?? null);
+        }
+
+        return array_values($kept);
+    }
+
+    /**
      * @param  array<string, mixed>  $data
+     * @param  array<int, array<string, string>>  $slides
      * @return array<string, mixed>
      */
-    private function normalize(array $data): array
+    private function normalize(array $data, array $slides): array
     {
         $lower = fn (?string $hex) => filled($hex) ? strtolower($hex) : null;
         $section = fn (array $s) => ['enabled' => (bool) $s['enabled'], 'limit' => (int) $s['limit']];
@@ -182,8 +337,34 @@ class StorefrontSettingsController extends Controller
                 fn ($value) => is_string($value) ? $value : (bool) $value,
                 $data['header'],
             ),
+            'motion' => $data['motion'],
+            'layout' => [...$data['layout'], 'columns' => (int) $data['layout']['columns']],
+            'cards' => array_map(fn ($value) => is_string($value) ? $value : (bool) $value, $data['cards']),
+            'footer' => [
+                'style' => $data['footer']['style'],
+                'text' => trim((string) ($data['footer']['text'] ?? '')),
+                'show_contact' => (bool) $data['footer']['show_contact'],
+            ],
+            'extras' => [
+                'whatsapp' => [
+                    'enabled' => (bool) $data['extras']['whatsapp']['enabled'],
+                    // wa.me wants digits only, with the country code and no leading zeros or plus.
+                    'number' => preg_replace('/\D+/', '', (string) ($data['extras']['whatsapp']['number'] ?? '')),
+                    'message' => trim((string) ($data['extras']['whatsapp']['message'] ?? '')),
+                ],
+                'scroll_top' => (bool) $data['extras']['scroll_top'],
+            ],
             'home' => [
                 'announcement' => trim((string) ($data['home']['announcement'] ?? '')),
+                'carousel' => [
+                    'enabled' => (bool) $data['home']['carousel']['enabled'],
+                    'autoplay' => (bool) $data['home']['carousel']['autoplay'],
+                    'interval' => (int) $data['home']['carousel']['interval'],
+                    'arrows' => (bool) $data['home']['carousel']['arrows'],
+                    'dots' => (bool) $data['home']['carousel']['dots'],
+                    'height' => $data['home']['carousel']['height'],
+                    'slides' => $slides,
+                ],
                 'hero' => [
                     'enabled' => (bool) $data['home']['hero']['enabled'],
                     'overlay' => (bool) $data['home']['hero']['overlay'],

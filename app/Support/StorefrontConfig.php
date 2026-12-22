@@ -42,6 +42,37 @@ final class StorefrontConfig
 
     public const HEADER_STYLES = ['surface' => 'سادة', 'transparent' => 'شفاف ضبابي', 'primary' => 'بلون المتجر'];
 
+    public const REVEALS = ['none' => 'بدون', 'fade' => 'ظهور تدريجي', 'rise' => 'صعود للأعلى', 'zoom' => 'تكبير خفيف'];
+
+    public const SPEEDS = ['fast' => 'سريعة', 'normal' => 'عادية', 'slow' => 'بطيئة'];
+
+    public const CARD_HOVERS = ['none' => 'بدون', 'shadow' => 'ظل وتكبير الصورة', 'lift' => 'رفع البطاقة', 'zoom' => 'تكبير الصورة', 'glow' => 'توهج'];
+
+    public const BUTTON_HOVERS = ['none' => 'بدون', 'lift' => 'رفع', 'grow' => 'تكبير', 'glow' => 'توهج'];
+
+    public const HERO_MOTIONS = ['none' => 'بدون', 'zoom' => 'تقريب بطيء للصورة', 'shift' => 'تدرّج متحرك'];
+
+    public const WIDTHS = ['narrow' => 'ضيق', 'normal' => 'عادي', 'wide' => 'عريض'];
+
+    public const COLUMNS = [2, 3, 4, 5];
+
+    public const HERO_HEIGHTS = ['compact' => 'صغير', 'normal' => 'متوسط', 'tall' => 'كبير'];
+
+    public const HERO_ALIGNS = ['start' => 'بداية السطر', 'center' => 'في المنتصف'];
+
+    public const TITLE_STYLES = ['bar' => 'شريط ملوّن', 'plain' => 'سادة', 'underline' => 'خط سفلي', 'center' => 'منتصف بخطوط جانبية'];
+
+    public const IMAGE_RATIOS = ['square' => 'مربعة', 'portrait' => 'طولية', 'landscape' => 'عرضية'];
+
+    public const CARD_STYLES = ['border' => 'بحدود', 'shadow' => 'بظل', 'flat' => 'مسطحة'];
+
+    /** Seconds each carousel slide stays on screen. */
+    public const CAROUSEL_INTERVALS = [3, 5, 8, 12];
+
+    public const MAX_SLIDES = 8;
+
+    public const FOOTER_STYLES = ['surface' => 'سادة', 'dark' => 'داكن', 'primary' => 'بلون المتجر'];
+
     /** Home sections that list products, in display order. */
     public const HOME_SECTIONS = ['best_sellers', 'most_visited', 'new_arrivals', 'on_sale'];
 
@@ -81,8 +112,47 @@ final class StorefrontConfig
                 'show_tagline' => true,
                 'show_search' => true,
             ],
+            'motion' => [
+                'reveal' => 'none',
+                'speed' => 'normal',
+                'card_hover' => 'shadow',
+                'button_hover' => 'none',
+                'hero' => 'none',
+            ],
+            'layout' => [
+                'width' => 'normal',
+                'columns' => 4,
+                'hero_height' => 'normal',
+                'hero_align' => 'start',
+                'section_title' => 'bar',
+            ],
+            'cards' => [
+                'image_ratio' => 'square',
+                'style' => 'border',
+                'show_category' => true,
+                'show_badges' => true,
+                'show_compare_price' => true,
+            ],
+            'footer' => [
+                'style' => 'surface',
+                'text' => '',
+                'show_contact' => true,
+            ],
+            'extras' => [
+                'whatsapp' => ['enabled' => false, 'number' => '', 'message' => ''],
+                'scroll_top' => false,
+            ],
             'home' => [
                 'announcement' => '',
+                'carousel' => [
+                    'enabled' => false,
+                    'autoplay' => true,
+                    'interval' => 5,
+                    'arrows' => true,
+                    'dots' => true,
+                    'height' => 'normal',
+                    'slides' => [],
+                ],
                 'hero' => ['enabled' => true, 'title' => '', 'subtitle' => '', 'overlay' => true],
                 'categories' => ['enabled' => true],
                 'sections' => [
@@ -125,7 +195,10 @@ final class StorefrontConfig
             }
 
             if (is_array($default)) {
-                if (is_array($over[$key])) {
+                // An empty default is a free-form list (carousel slides): taken as stored, the controller validates it.
+                if ($default === []) {
+                    $base[$key] = is_array($over[$key]) ? array_values($over[$key]) : [];
+                } elseif (is_array($over[$key])) {
                     $base[$key] = self::overlay($default, $over[$key]);
                 }
 
