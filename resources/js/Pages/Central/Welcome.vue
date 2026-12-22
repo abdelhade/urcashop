@@ -163,6 +163,17 @@ function back() {
     if (step.value > 0) step.value -= 1;
 }
 
+// "حسابي": merchants log in on their own store domain, so ask for the store subdomain first.
+const accountOpen = ref(false);
+const accountSub = ref('');
+
+function goToAccount() {
+    const sub = accountSub.value.toLowerCase().trim();
+    if (!sub) return;
+    const { protocol, port } = window.location;
+    window.location.href = `${protocol}//${sub}.${props.baseDomain}${port ? `:${port}` : ''}/login`;
+}
+
 const busy = computed(() => form.processing || sending.value);
 const inputCls =
     'w-full rounded-xl border border-k-300 bg-surface px-4 py-3 text-base text-k-900 focus:border-c-500 focus:outline-none';
@@ -175,9 +186,33 @@ const errCls = 'mt-1.5 text-sm text-m-600';
     <ThemeToggle floating />
 
     <div class="flex min-h-screen flex-col bg-gradient-to-b from-k-50 via-k-50 to-c-100 text-k-900">
-        <header class="flex items-center gap-3 px-6 py-5">
+        <header class="flex items-center gap-3 py-5 pe-6 ps-16">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-c-500 text-lg font-extrabold text-white">U</div>
             <span class="text-xl font-extrabold tracking-tight">URCA</span>
+
+            <div class="relative ms-auto">
+                <button
+                    type="button"
+                    class="rounded-xl border border-k-300 bg-surface px-4 py-2 text-sm font-bold text-k-700 hover:bg-k-100"
+                    @click="accountOpen = !accountOpen"
+                >
+                    حسابي
+                </button>
+                <form
+                    v-if="accountOpen"
+                    class="absolute end-0 top-full z-10 mt-2 w-72 rounded-2xl bg-surface p-4 shadow-2xl"
+                    @submit.prevent="goToAccount"
+                >
+                    <label :class="labelCls">رابط متجرك</label>
+                    <div class="flex items-center overflow-hidden rounded-xl border border-k-300 focus-within:border-c-500" dir="ltr">
+                        <input v-model="accountSub" type="text" autofocus placeholder="elnoor" class="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none" />
+                        <span class="border-l border-k-300 bg-k-100 px-2 py-2 font-mono text-xs text-k-600">.{{ props.baseDomain }}</span>
+                    </div>
+                    <button type="submit" class="mt-3 w-full rounded-xl bg-c-500 py-2 text-sm font-bold text-white hover:bg-c-600">
+                        تسجيل الدخول
+                    </button>
+                </form>
+            </div>
         </header>
 
         <main class="flex flex-1 items-center justify-center px-4 pb-16">
