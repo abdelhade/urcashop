@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Tabs, { type TabItem } from '@/Components/Tabs.vue';
 import { countErrors, firstTabWithErrors, revealFirstInvalid, type ErrorMatcher } from '@/composables/useTabbedForm';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
@@ -78,7 +78,7 @@ const tabDefs: { key: string; label: string; matchers: ErrorMatcher[] }[] = [
     { key: 'details', label: 'الوصف والنشر', matchers: ['description', 'status'] },
     { key: 'variants', label: 'المتغيرات والأسعار', matchers: [/^variants(\.\d+\.(id|title|sku|price|compare_at_price))?$/] },
     { key: 'stock', label: 'المخزون', matchers: ['track_inventory', /^variants\.\d+\.(stock|low_stock_threshold)$/] },
-    { key: 'images', label: 'الصور', matchers: ['image_urls', 'uploaded_images'] },
+    { key: 'images', label: 'الصور', matchers: [/^(image_urls|uploaded_images)(\..+)?$/] },
     { key: 'seo', label: 'SEO', matchers: ['seo_title', 'seo_description'] },
 ];
 
@@ -118,29 +118,147 @@ function addImageUrl() {
     form.image_urls.push('');
 }
 
+function removeImageUrl(index: number) {
+    form.image_urls.splice(index, 1);
+    if (!form.image_urls.length) form.image_urls.push('');
+    form.clearErrors('image_urls');
+}
+
+// ---------- images: validation + live preview ----------
 const MAX_IMAGES = 5;
-const imagesNotice = ref('');
+const MAX_FILE_MB = 4;
+const MAX_TOTAL_MB = 10;
+const ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+
+interface PendingImage {
+    id: number;
+    file: File;
+    preview: string;
+}
+
+const pending = ref<PendingImage[]>([]);
+const fileProblems = ref<string[]>([]);
+const saveProblem = ref('');
+const broken = ref<Record<string, boolean>>({});
+const fileInput = ref<HTMLInputElement | null>(null);
+let pendingSeq = 0;
+
+const err = (key: string) => (form.errors as Record<string, string | undefined>)[key];
+const urlsCount = computed(() => form.image_urls.filter((u) => u && u.trim() !== '').length);
+const remainingSlots = computed(() => Math.max(0, MAX_IMAGES - urlsCount.value - pending.value.length));
+const knownUrls = computed(() => new Map((props.product?.images ?? []).map((i) => [i.path, i.url])));
+const isRemote = (v: string) => /^https?:\/\/\S+$/i.test(v);
+
+/** Where a saved path or typed link can be previewed from, or null when it can't be. */
+function previewSrc(value: string | null | undefined): string | null {
+    const v = (value ?? '').trim();
+    if (!v) return null;
+
+    return knownUrls.value.get(v) ?? (isRemote(v) ? v : null);
+}
+
+function urlProblem(value: string | null | undefined): string | null {
+    const v = (value ?? '').trim();
+    if (!v) return null;
+
+    const src = previewSrc(v);
+    if (!src) return 'الرابط غير صالح، يجب أن يبدأ بـ https:// أو http://';
+    if (broken.value[src]) return 'تعذر تحميل الصورة من هذا الرابط، تأكد من صحته ومن أنه يشير إلى صورة.';
+
+    return null;
+}
+
+const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+
+function fileProblem(file: File): string | null {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+
+    if (!ALLOWED_EXT.includes(ext) && !ALLOWED_TYPES.includes(file.type)) {
+        return `«${file.name}»: الصيغة غير مدعومة. المسموح: JPG وPNG وWEBP وGIF وAVIF.`;
+    }
+
+    if (file.size === 0) return `«${file.name}»: الملف فارغ.`;
+
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+        return `«${file.name}»: حجمه ${mb(file.size)} ميجابايت، والحد الأقصى ${MAX_FILE_MB} ميجابايت للصورة.`;
+    }
+
+    return null;
+}
+
+function syncFiles() {
+    form.uploaded_images = pending.value.map((p) => p.file);
+    form.clearErrors('uploaded_images');
+}
 
 function onFilesSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (!input.files) {
-        return;
+    const files = Array.from(input.files ?? []);
+    const problems: string[] = [];
+    let slots = remainingSlots.value;
+
+    for (const file of files) {
+        const problem = fileProblem(file);
+
+        if (problem) {
+            problems.push(problem);
+        } else if (pending.value.some((p) => p.file.name === file.name && p.file.size === file.size && p.file.lastModified === file.lastModified)) {
+            problems.push(`«${file.name}»: تمت إضافته من قبل.`);
+        } else if (slots <= 0) {
+            problems.push(`«${file.name}»: لم يُضف، الحد الأقصى ${MAX_IMAGES} صور للمنتج (الروابط + المرفوعة).`);
+        } else {
+            pending.value.push({ id: ++pendingSeq, file, preview: URL.createObjectURL(file) });
+            slots--;
+        }
     }
 
-    const urlsCount = form.image_urls.filter((u) => u && u.trim() !== '').length;
-    const allowed = Math.max(0, MAX_IMAGES - urlsCount);
-    const files = Array.from(input.files);
+    fileProblems.value = problems;
+    input.value = '';
+    syncFiles();
+}
 
-    imagesNotice.value = files.length > allowed ? `الحد الأقصى ${MAX_IMAGES} صور للمنتج، تم اختيار أول ${allowed} فقط.` : '';
-    form.uploaded_images = files.slice(0, allowed);
+function dropPending(id: number, problem?: string) {
+    const item = pending.value.find((p) => p.id === id);
+    if (!item) return;
 
-    if (files.length > allowed) {
-        input.value = '';
+    URL.revokeObjectURL(item.preview);
+    pending.value = pending.value.filter((p) => p.id !== id);
+    if (problem) fileProblems.value = [...fileProblems.value, problem.replace('{name}', item.file.name)];
+    syncFiles();
+}
+
+onBeforeUnmount(() => pending.value.forEach((p) => URL.revokeObjectURL(p.preview)));
+
+function imageProblemBeforeSave(): string | null {
+    for (const [i, value] of form.image_urls.entries()) {
+        const problem = urlProblem(value);
+        if (problem) return `الصورة بالرابط رقم ${i + 1}: ${problem}`;
     }
+
+    const total = pending.value.reduce((sum, p) => sum + p.file.size, 0);
+    if (total > MAX_TOTAL_MB * 1024 * 1024) {
+        return `حجم الصور المرفوعة معًا ${mb(total)} ميجابايت، والحد الأقصى ${MAX_TOTAL_MB} ميجابايت في المرة الواحدة. احذف بعضها أو ارفعها على مرتين.`;
+    }
+
+    if (urlsCount.value + pending.value.length > MAX_IMAGES) {
+        return `الحد الأقصى ${MAX_IMAGES} صور للمنتج (الروابط + المرفوعة).`;
+    }
+
+    return null;
 }
 
 async function submit() {
+    saveProblem.value = '';
+
     if (await revealFirstInvalid(formEl.value, (key) => (tab.value = key))) {
+        return;
+    }
+
+    const problem = imageProblemBeforeSave();
+    if (problem) {
+        saveProblem.value = problem;
+        tab.value = 'images';
         return;
     }
 
@@ -154,14 +272,28 @@ async function submit() {
         image_urls: form.image_urls.filter((u) => u && u.trim() !== ''),
     };
 
+    const options = {
+        forceFormData: true,
+        onHttpException: (response: { status: number }) => {
+            saveProblem.value =
+                response.status === 413
+                    ? 'حجم الصور المرفوعة أكبر من المسموح على الخادم. قلّل عدد الصور أو حجمها وحاول مجددًا.'
+                    : `تعذر حفظ المنتج بسبب خطأ في الخادم (رمز ${response.status}). حاول مرة أخرى.`;
+            tab.value = pending.value.length ? 'images' : tab.value;
+
+            return false;
+        },
+        onNetworkError: () => {
+            saveProblem.value = 'تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.';
+
+            return false;
+        },
+    };
+
     if (isEdit.value && props.product) {
-        form.transform(() => payload).post(`/dashboard/products/${props.product.id}`, {
-            forceFormData: true,
-        });
+        form.transform(() => payload).post(`/dashboard/products/${props.product.id}`, options);
     } else {
-        form.transform(() => payload).post('/dashboard/products', {
-            forceFormData: true,
-        });
+        form.transform(() => payload).post('/dashboard/products', options);
     }
 }
 
@@ -328,35 +460,103 @@ const errCls = 'mt-0.5 text-[14px] text-m-600';
 
                 <!-- 5. الصور -->
                 <template #images>
-                    <div class="max-w-3xl space-y-3">
+                    <div class="max-w-3xl space-y-4">
+                        <div v-if="saveProblem" class="rounded-md border border-(color:--color-m-200) bg-m-50 px-3 py-2 text-xs font-bold text-m-700" role="alert">
+                            {{ saveProblem }}
+                        </div>
+
                         <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <label :class="[labelCls, 'mb-0']">روابط الصور</label>
+                                <label :class="[labelCls, 'mb-0']">الصور الحالية وروابط الصور</label>
                                 <button type="button" class="text-xs font-bold text-c-600 hover:underline" @click="addImageUrl">+ رابط آخر</button>
                             </div>
-                            <input
-                                v-for="(_, idx) in form.image_urls"
-                                :key="idx"
-                                v-model="form.image_urls[idx]"
-                                type="text"
-                                dir="ltr"
-                                placeholder="https://example.com/image.jpg"
-                                :class="[inputCls, 'font-mono']"
-                            />
+
+                            <div v-for="(_, idx) in form.image_urls" :key="idx" class="flex items-start gap-2">
+                                <div class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-k-200 bg-k-100 text-[11px] font-bold text-k-400">
+                                    <img
+                                        v-if="previewSrc(form.image_urls[idx])"
+                                        :src="previewSrc(form.image_urls[idx])!"
+                                        alt=""
+                                        class="size-full object-contain"
+                                        @load="broken[previewSrc(form.image_urls[idx])!] = false"
+                                        @error="broken[previewSrc(form.image_urls[idx])!] = true"
+                                    />
+                                    <span v-else>—</span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <input
+                                        v-model="form.image_urls[idx]"
+                                        type="text"
+                                        dir="ltr"
+                                        placeholder="https://example.com/image.jpg"
+                                        :class="[inputCls, 'font-mono', (urlProblem(form.image_urls[idx]) || err(`image_urls.${idx}`)) && '!border-m-500']"
+                                    />
+                                    <p v-if="urlProblem(form.image_urls[idx]) || err(`image_urls.${idx}`)" :class="errCls">
+                                        {{ urlProblem(form.image_urls[idx]) || err(`image_urls.${idx}`) }}
+                                    </p>
+                                </div>
+                                <button
+                                    v-if="form.image_urls[idx]?.trim() || form.image_urls.length > 1"
+                                    type="button"
+                                    class="rounded-md bg-m-100 px-2.5 py-1.5 text-xs font-bold text-m-700 hover:bg-m-200"
+                                    title="حذف الصورة"
+                                    @click="removeImageUrl(idx)"
+                                >
+                                    ×
+                                </button>
+                            </div>
                             <p v-if="form.errors.image_urls" :class="errCls">{{ form.errors.image_urls }}</p>
                         </div>
-                        <div>
+
+                        <div class="space-y-2">
                             <label :class="labelCls">أو رفع صور من جهازك</label>
                             <input
+                                ref="fileInput"
                                 type="file"
                                 multiple
-                                accept="image/*"
+                                accept=".jpg,.jpeg,.png,.webp,.gif,.avif,image/jpeg,image/png,image/webp,image/gif,image/avif"
                                 class="block w-full text-xs text-k-600 file:me-3 file:rounded-md file:border-0 file:bg-k-100 file:px-3 file:py-1.5 file:font-bold file:text-k-700"
                                 @change="onFilesSelected"
                             />
-                            <p class="mt-1 text-xs text-k-500">الحد الأقصى 5 صور للمنتج (الروابط + المرفوعة).</p>
-                            <p v-if="imagesNotice" class="mt-1 text-xs font-bold text-y-800">{{ imagesNotice }}</p>
+                            <p class="text-xs text-k-500">
+                                الصيغ: JPG وPNG وWEBP وGIF وAVIF — حتى {{ MAX_FILE_MB }} ميجابايت للصورة، و{{ MAX_IMAGES }} صور للمنتج (الروابط + المرفوعة). المتبقي: {{ remainingSlots }}.
+                            </p>
+
+                            <ul v-if="fileProblems.length" class="space-y-1 rounded-md border border-(color:--color-m-200) bg-m-50 px-3 py-2 text-xs font-bold text-m-700" role="alert">
+                                <li v-for="(p, i) in fileProblems" :key="i">{{ p }}</li>
+                            </ul>
                             <p v-if="form.errors.uploaded_images" :class="errCls">{{ form.errors.uploaded_images }}</p>
+
+                            <div v-if="pending.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                <div
+                                    v-for="(p, i) in pending"
+                                    :key="p.id"
+                                    class="overflow-hidden rounded-md border bg-k-50"
+                                    :class="err(`uploaded_images.${i}`) ? 'border-m-500' : 'border-k-200'"
+                                >
+                                    <div class="relative aspect-square bg-k-100">
+                                        <img
+                                            :src="p.preview"
+                                            :alt="p.file.name"
+                                            class="size-full object-contain"
+                                            @error="dropPending(p.id, '«{name}»: الملف تالف أو ليس صورة صالحة، لم يُضف.')"
+                                        />
+                                        <button
+                                            type="button"
+                                            class="absolute end-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-sm font-bold leading-none text-white hover:bg-black/80"
+                                            title="إزالة"
+                                            @click="dropPending(p.id)"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                    <div class="px-2 py-1.5">
+                                        <div class="truncate text-[12px] font-bold text-k-700" dir="ltr">{{ p.file.name }}</div>
+                                        <div class="text-[12px] text-k-500">{{ mb(p.file.size) }} ميجابايت</div>
+                                        <p v-if="err(`uploaded_images.${i}`)" class="mt-0.5 text-[12px] font-bold text-m-600">{{ err(`uploaded_images.${i}`) }}</p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </template>
@@ -378,6 +578,7 @@ const errCls = 'mt-0.5 text-[14px] text-m-600';
                 </template>
 
                 <template #footer="{ prev, next, isFirst, isLast }">
+                    <p v-if="saveProblem && tab !== 'images'" class="mb-2 text-xs font-bold text-m-600" role="alert">{{ saveProblem }}</p>
                     <div class="flex items-center justify-between gap-2">
                         <Link href="/dashboard/products" class="rounded-md border border-k-300 bg-surface px-4 py-1.5 text-xs font-bold text-k-700">إلغاء</Link>
                         <div class="flex items-center gap-2">

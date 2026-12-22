@@ -24,6 +24,8 @@ class ProductController extends Controller
 {
     private const MAX_IMAGES = 5;
 
+    private const MAX_IMAGE_KB = 4096;
+
     public function index(Request $request): InertiaResponse
     {
         /** @var Tenant $currentTenant */
@@ -326,14 +328,21 @@ class ProductController extends Controller
             'variants.*.stock' => ['required', 'integer', 'min:0'],
             'variants.*.low_stock_threshold' => ['nullable', 'integer', 'min:0'],
             'image_urls' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
-            'image_urls.*' => ['nullable', 'string', 'max:500'],
+            // A full link, or the storage path of an image uploaded earlier.
+            'image_urls.*' => ['nullable', 'string', 'max:500', 'regex:/^(https?:\/\/\S+|[\w\-\/.]+)$/'],
             'uploaded_images' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
-            'uploaded_images.*' => ['image', 'max:4096'],
+            'uploaded_images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,avif', 'max:'.self::MAX_IMAGE_KB],
         ];
 
         $validated = $request->validate($rules, [
             'image_urls.max' => 'الحد الأقصى '.self::MAX_IMAGES.' صور للمنتج.',
+            'image_urls.*.max' => 'رابط الصورة طويل جدًا (الحد الأقصى 500 حرف).',
+            'image_urls.*.regex' => 'رابط الصورة غير صالح، يجب أن يبدأ بـ https:// أو http://.',
             'uploaded_images.max' => 'الحد الأقصى '.self::MAX_IMAGES.' صور للمنتج.',
+            'uploaded_images.*.file' => 'تعذر رفع هذه الصورة، الملف غير صالح.',
+            'uploaded_images.*.uploaded' => 'فشل رفع هذه الصورة، ربما حجمها أكبر من المسموح على الخادم.',
+            'uploaded_images.*.mimes' => 'صيغة الصورة غير مدعومة. المسموح: JPG وPNG وWEBP وGIF وAVIF.',
+            'uploaded_images.*.max' => 'حجم الصورة أكبر من الحد المسموح ('.(self::MAX_IMAGE_KB / 1024).' ميجابايت).',
         ]);
 
         $totalImages = count(array_filter($validated['image_urls'] ?? []))

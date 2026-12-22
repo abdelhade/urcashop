@@ -114,6 +114,20 @@ class StoreSetting extends Model
         return tenancy()->initialized ? tenant_asset($path) : Storage::disk('public')->url($path);
     }
 
+    /** The tenant's logo doubles as the browser-tab icon; null on central pages or when no logo is set. */
+    public static function faviconUrl(): ?string
+    {
+        if (! tenancy()->initialized) {
+            return null;
+        }
+
+        try {
+            return static::query()->first()?->logo_url;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public static function current(): self
     {
         return static::query()->firstOrCreate(

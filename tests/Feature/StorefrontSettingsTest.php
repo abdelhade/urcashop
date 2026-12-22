@@ -145,7 +145,6 @@ class StorefrontSettingsTest extends TestCase
         $this->assertNotEmpty($first);
         Storage::disk('public')->assertExists($first);
         $this->assertNotNull(StoreSetting::current()->fresh()->toArray()['logo_url']);
-
         $controller->uploadMedia($this->fileRequest(UploadedFile::fake()->image('logo2.jpg', 200, 200)), 'logo');
         Storage::disk('public')->assertMissing($first);
 

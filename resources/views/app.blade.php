@@ -16,6 +16,14 @@
             })();
         </script>
 
+        @php $favicon = \App\Models\StoreSetting::faviconUrl(); @endphp
+        @if ($favicon)
+            <link rel="icon" href="{{ $favicon }}">
+            <link rel="apple-touch-icon" href="{{ $favicon }}">
+        @else
+            <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        @endif
+
         <title inertia>{{ config('app.name', 'UrcaShop') }}</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">

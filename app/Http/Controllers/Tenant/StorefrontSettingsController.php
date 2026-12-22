@@ -23,11 +23,10 @@ class StorefrontSettingsController extends Controller
         'banner' => ['column' => 'banner_path', 'max' => 8192, 'label' => 'صورة البانر'],
     ];
 
-    private const IMAGE_RULES = ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192'];
+    private const IMAGE_RULES = ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,avif', 'max:8192'];
 
     private const IMAGE_MESSAGES = [
-        'file.image' => 'الملف يجب أن يكون صورة.',
-        'file.mimes' => 'الصيغ المسموحة: JPG وPNG وWEBP وGIF.',
+        'file.mimes' => 'الصيغ المسموحة: JPG وPNG وWEBP وGIF وAVIF.',
         'file.max' => 'الحد الأقصى لحجم الصورة 8 ميجابايت.',
     ];
 
