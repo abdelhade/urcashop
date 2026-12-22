@@ -36,7 +36,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                         class="overflow-hidden rounded-lg border-2 border-k-200 text-start transition hover:-translate-y-0.5 hover:border-c-500 hover:shadow-md"
                         @click="emit('select', preset)"
                     >
-                        <StorefrontPreview :config="configFor(preset)" :primary="preset.primary" :store-name="storeName" :dark="dark && preset.color_mode !== 'light' || preset.color_mode === 'dark'" compact />
+                        <StorefrontPreview :config="configFor(preset)" :primary="preset.primary" :store-name="storeName" :motif="preset.key" :dark="dark && preset.color_mode !== 'light' || preset.color_mode === 'dark'" compact />
                         <div class="px-3 py-2">
                             <div class="flex items-center gap-1.5">
                                 <span class="text-xs font-extrabold text-k-900">{{ preset.name }}</span>

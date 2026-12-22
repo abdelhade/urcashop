@@ -238,6 +238,7 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                             :primary="form.primary_color"
                                             :store-name="storeName"
                                             :dark="previewDark"
+                                            motif="classic"
                                             compact
                                         />
                                         <div class="px-3 py-2">

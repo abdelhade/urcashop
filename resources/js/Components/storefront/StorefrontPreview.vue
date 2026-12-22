@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { bannerArt, MOTIFS, PRODUCT_NAMES, productArt } from '@/composables/sampleArt';
 import { heroImageStyle, loadFont, type StorefrontConfig, storefrontRootClass, storefrontVars } from '@/composables/useStorefrontTheme';
 import ProductCard, { type CardProduct } from './ProductCard.vue';
 
@@ -10,7 +11,12 @@ const props = defineProps<{
     dark: boolean;
     logoUrl?: string | null;
     bannerUrl?: string | null;
-    /** Show only a compact sample (theme chooser tiles). */
+    /**
+     * Sample artwork set (see MOTIFS). When given, a sample banner is shown too;
+     * without it only the product pictures are sample art and the banner is the store's own.
+     */
+    motif?: string;
+    /** Show only a compact sample (theme / preset tiles). */
     compact?: boolean;
 }>();
 
@@ -19,10 +25,22 @@ const rootStyle = computed(() => storefrontVars(props.primary, props.config, pro
 
 watch(() => props.config.design.font, (font) => loadFont(font), { immediate: true });
 
-const sample: CardProduct[] = [
-    { id: 1, name: 'قميص قطن كلاسيك', slug: 'a', track_inventory: true, category: { id: 1, name: 'ملابس', slug: 'c' }, variants: [{ price: '650', compare_at_price: '800', stock: 5 }] },
-    { id: 2, name: 'سماعة لاسلكية', slug: 'b', track_inventory: true, category: { id: 2, name: 'إلكترونيات', slug: 'd' }, variants: [{ price: '1850', compare_at_price: null, stock: 5 }] },
-];
+const art = computed(() => MOTIFS[props.motif ?? 'classic'] ?? MOTIFS.classic!);
+const accent = computed(() => props.config.colors.accent || '#e6007e');
+
+const sample = computed<CardProduct[]>(() =>
+    art.value.products.map((kind, index) => ({
+        id: index + 1,
+        name: PRODUCT_NAMES[kind],
+        slug: kind,
+        track_inventory: true,
+        category: { id: index + 1, name: index ? 'الأكثر مبيعًا' : 'جديد', slug: kind },
+        variants: [{ price: index ? '1850' : '650', compare_at_price: index ? null : '800', stock: 5 }],
+        primary_image: { url: productArt(kind, props.primary, accent.value, props.dark) },
+    })),
+);
+
+const banner = computed(() => props.bannerUrl ?? (props.motif ? bannerArt(art.value.banner, props.primary, accent.value) : null));
 
 const hero = computed(() => props.config.home.hero);
 const header = computed(() => props.config.header);
@@ -35,11 +53,17 @@ const headerClass = computed(() =>
 <template>
     <div class="flex flex-col overflow-hidden rounded-xl bg-k-50 text-k-900" :class="rootClass" :style="rootStyle">
         <template v-if="compact">
-            <div class="grid grid-cols-2 items-end gap-2 p-3">
-                <ProductCard :product="sample[0]!" currency="ج.م" preview />
-                <div class="space-y-2 pb-1">
-                    <div class="sf-btn rounded-xl px-3 py-2 text-center text-xs font-bold">إضافة للسلة</div>
-                    <div class="rounded-xl border border-k-200 bg-surface px-3 py-2 text-center text-xs font-bold text-k-700">ثانوي</div>
+            <div class="space-y-2 p-3">
+                <div v-if="motif && banner" class="sf-hero sf-hero-image rounded-xl px-3 py-4" :style="heroImageStyle(banner)">
+                    <div class="text-sm font-extrabold">{{ storeName }}</div>
+                    <div class="text-[13px] opacity-85">تسوّق أحدث المنتجات</div>
+                </div>
+                <div class="grid grid-cols-2 items-end gap-2">
+                    <ProductCard :product="sample[0]!" currency="ج.م" preview />
+                    <div class="space-y-2 pb-1">
+                        <div class="sf-btn rounded-xl px-3 py-2 text-center text-xs font-bold">إضافة للسلة</div>
+                        <div class="rounded-xl border border-k-200 bg-surface px-3 py-2 text-center text-xs font-bold text-k-700">ثانوي</div>
+                    </div>
                 </div>
             </div>
         </template>
@@ -61,8 +85,8 @@ const headerClass = computed(() =>
                 <div
                     v-if="hero.enabled"
                     class="sf-hero rounded-2xl p-4"
-                    :class="bannerUrl ? ['sf-hero-image', hero.overlay ? '' : 'sf-hero-clear'] : []"
-                    :style="heroImageStyle(bannerUrl)"
+                    :class="banner ? ['sf-hero-image', hero.overlay ? '' : 'sf-hero-clear'] : []"
+                    :style="heroImageStyle(banner)"
                 >
                     <div class="text-base font-extrabold">{{ hero.title || storeName }}</div>
                     <p class="mt-0.5 text-[13px] opacity-85">{{ hero.subtitle || 'تصفح أحدث المنتجات' }}</p>
