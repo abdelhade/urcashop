@@ -15,8 +15,10 @@ use App\Services\StorefrontCatalog;
 use App\Support\StorefrontConfig;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -103,6 +105,73 @@ class StorefrontSettingsTest extends TestCase
         $this->assertValidationFails($empty, 'home.all_products.enabled');
     }
 
+    public function test_design_header_and_new_themes_are_saved_and_validated(): void
+    {
+        $payload = $this->payload(['theme' => 'luxe']);
+        $payload['design'] = ['font' => 'amiri', 'font_size' => 'lg', 'radius' => 'xl', 'density' => 'compact', 'button_style' => 'gradient', 'button_shape' => 'pill'];
+        $payload['header'] = ['sticky' => false, 'style' => 'primary', 'show_name' => false, 'show_tagline' => false, 'show_search' => false];
+        $payload['home']['hero']['overlay'] = false;
+
+        $this->save($payload);
+
+        $saved = StoreSetting::current()->fresh()->storefront;
+        $this->assertSame('luxe', $saved['theme']);
+        $this->assertSame($payload['design'], $saved['design']);
+        $this->assertSame($payload['header'], $saved['header']);
+        $this->assertFalse($saved['home']['hero']['overlay']);
+
+        foreach ([
+            ['design', 'font', 'comic'],
+            ['design', 'font_size', 'huge'],
+            ['design', 'radius', 'round'],
+            ['design', 'density', 'tight'],
+            ['design', 'button_style', 'neon'],
+            ['design', 'button_shape', 'star'],
+            ['header', 'style', 'rainbow'],
+        ] as [$group, $field, $value]) {
+            $bad = $this->payload();
+            $bad[$group][$field] = $value;
+            $this->assertValidationFails($bad, "{$group}.{$field}");
+        }
+    }
+
+    public function test_logo_and_banner_can_be_uploaded_replaced_and_removed(): void
+    {
+        Storage::fake('public');
+        $controller = app(StorefrontSettingsController::class);
+
+        $controller->uploadMedia($this->fileRequest(UploadedFile::fake()->image('logo.png', 200, 200)), 'logo');
+        $first = StoreSetting::current()->fresh()->logo_path;
+        $this->assertNotEmpty($first);
+        Storage::disk('public')->assertExists($first);
+        $this->assertNotNull(StoreSetting::current()->fresh()->toArray()['logo_url']);
+
+        $controller->uploadMedia($this->fileRequest(UploadedFile::fake()->image('logo2.jpg', 200, 200)), 'logo');
+        Storage::disk('public')->assertMissing($first);
+
+        $controller->uploadMedia($this->fileRequest(UploadedFile::fake()->image('banner.webp', 1600, 600)), 'banner');
+        $banner = StoreSetting::current()->fresh()->banner_path;
+        Storage::disk('public')->assertExists($banner);
+        $this->assertNotNull(StoreSetting::current()->fresh()->toArray()['banner_url']);
+
+        $controller->removeMedia('banner');
+        Storage::disk('public')->assertMissing($banner);
+        $this->assertNull(StoreSetting::current()->fresh()->banner_path);
+        $this->assertNull(StoreSetting::current()->fresh()->toArray()['banner_url']);
+    }
+
+    public function test_media_upload_rejects_non_images(): void
+    {
+        Storage::fake('public');
+
+        try {
+            app(StorefrontSettingsController::class)->uploadMedia($this->fileRequest(UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')), 'logo');
+            $this->fail('Expected a validation error');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('file', $e->errors());
+        }
+    }
+
     public function test_best_sellers_rank_by_units_and_ignore_cancelled_orders(): void
     {
         $a = $this->product('a', 'A', 100);
@@ -173,6 +242,8 @@ class StorefrontSettingsTest extends TestCase
             'theme' => $defaults['theme'],
             'color_mode' => $defaults['color_mode'],
             'colors' => $defaults['colors'],
+            'design' => $defaults['design'],
+            'header' => $defaults['header'],
             'home' => $defaults['home'],
             'product' => $defaults['product'],
         ];
@@ -193,6 +264,11 @@ class StorefrontSettingsTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertArrayHasKey($key, $e->errors());
         }
+    }
+
+    private function fileRequest(UploadedFile $file): Request
+    {
+        return Request::create('/dashboard/storefront/media', 'POST', [], [], ['file' => $file]);
     }
 
     private function guestRequest(): Request

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\StorefrontConfig;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class StoreSetting extends Model
 {
@@ -20,6 +21,7 @@ class StoreSetting extends Model
         'store_name',
         'tagline',
         'logo_path',
+        'banner_path',
         'primary_color',
         'contact_email',
         'contact_phone',
@@ -40,7 +42,7 @@ class StoreSetting extends Model
     ];
 
     /** Serialized even when the row was just created, so the storefront always receives the full tree. */
-    protected $appends = ['storefront'];
+    protected $appends = ['storefront', 'logo_url', 'banner_url'];
 
     protected $hidden = [
         'stripe_secret_key',
@@ -78,6 +80,30 @@ class StoreSetting extends Model
             },
             set: fn (array $value) => json_encode($value, JSON_UNESCAPED_UNICODE),
         );
+    }
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        return static::mediaUrl($this->attributes['logo_path'] ?? null);
+    }
+
+    public function getBannerUrlAttribute(): ?string
+    {
+        return static::mediaUrl($this->attributes['banner_path'] ?? null);
+    }
+
+    /** Public URL of an uploaded file; tenant uploads are served through tenancy's asset route. */
+    public static function mediaUrl(?string $path): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        return tenancy()->initialized ? tenant_asset($path) : Storage::disk('public')->url($path);
     }
 
     public static function current(): self

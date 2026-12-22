@@ -1,5 +1,12 @@
-export type StorefrontThemeName = 'brutal' | 'radius' | 'glass' | 'minimal';
+export type StorefrontThemeName = 'brutal' | 'radius' | 'glass' | 'minimal' | 'neo' | 'retro' | 'luxe';
 export type ColorMode = 'light' | 'dark' | 'both';
+export type FontKey = 'cairo' | 'tajawal' | 'almarai' | 'ibm_plex' | 'changa' | 'amiri';
+export type FontSize = 'sm' | 'md' | 'lg';
+export type RadiusKey = 'theme' | 'none' | 'sm' | 'md' | 'lg' | 'xl';
+export type Density = 'compact' | 'comfortable' | 'spacious';
+export type ButtonStyle = 'solid' | 'outline' | 'gradient' | 'soft';
+export type ButtonShape = 'theme' | 'square' | 'rounded' | 'pill';
+export type HeaderStyle = 'surface' | 'transparent' | 'primary';
 
 export interface SectionConfig {
     enabled: boolean;
@@ -12,13 +19,32 @@ export interface Palette {
     text: string | null;
 }
 
+export interface DesignConfig {
+    font: FontKey;
+    font_size: FontSize;
+    radius: RadiusKey;
+    density: Density;
+    button_style: ButtonStyle;
+    button_shape: ButtonShape;
+}
+
+export interface HeaderConfig {
+    sticky: boolean;
+    style: HeaderStyle;
+    show_name: boolean;
+    show_tagline: boolean;
+    show_search: boolean;
+}
+
 export interface StorefrontConfig {
     theme: StorefrontThemeName;
     color_mode: ColorMode;
     colors: { accent: string; light: Palette; dark: Palette };
+    design: DesignConfig;
+    header: HeaderConfig;
     home: {
         announcement: string;
-        hero: { enabled: boolean; title: string; subtitle: string };
+        hero: { enabled: boolean; title: string; subtitle: string; overlay: boolean };
         categories: { enabled: boolean };
         sections: Record<'best_sellers' | 'most_visited' | 'new_arrivals' | 'on_sale', SectionConfig>;
         all_products: { enabled: boolean; per_page: number };
@@ -26,12 +52,71 @@ export interface StorefrontConfig {
     product: Record<'recommended' | 'most_visited' | 'new_arrivals', SectionConfig>;
 }
 
+export interface ColorPalette {
+    name: string;
+    primary: string;
+    accent: string;
+}
+
+/** Suggested primary + accent pairs offered in the dashboard. */
+export const PALETTES: ColorPalette[] = [
+    { name: 'سماوي وماجنتا', primary: '#00aeef', accent: '#ec008c' },
+    { name: 'زمردي', primary: '#059669', accent: '#f59e0b' },
+    { name: 'غروب', primary: '#f97316', accent: '#7c3aed' },
+    { name: 'ملكي', primary: '#4f46e5', accent: '#f43f5e' },
+    { name: 'توت', primary: '#be185d', accent: '#0d9488' },
+    { name: 'ليلي', primary: '#1e293b', accent: '#f59e0b' },
+    { name: 'وردي ناعم', primary: '#ec4899', accent: '#6366f1' },
+    { name: 'ذهبي', primary: '#b45309', accent: '#0f766e' },
+    { name: 'أحمر جريء', primary: '#dc2626', accent: '#111827' },
+    { name: 'أخضر طبيعي', primary: '#16a34a', accent: '#ca8a04' },
+    { name: 'بنفسجي', primary: '#7c3aed', accent: '#06b6d4' },
+    { name: 'أسود كلاسيك', primary: '#111111', accent: '#ef4444' },
+];
+
 export const DEFAULT_PRIMARY = '#00aeef';
 export const DEFAULT_ACCENT = '#ec008c';
 
 const BASE = {
     light: { background: '#f6f6f7', text: '#141213' },
     dark: { background: '#0f0e10', text: '#f4f4f5' },
+};
+
+/** Cairo is already loaded by the app shell; the rest are fetched on demand. */
+export const FONT_FAMILIES: Record<FontKey, { family: string; css: string | null; serif?: boolean }> = {
+    cairo: { family: "'Cairo'", css: null },
+    tajawal: { family: "'Tajawal'", css: 'tajawal:400,500,700,800' },
+    almarai: { family: "'Almarai'", css: 'almarai:400,700,800' },
+    ibm_plex: { family: "'IBM Plex Sans Arabic'", css: 'ibm-plex-sans-arabic:400,500,600,700' },
+    changa: { family: "'Changa'", css: 'changa:400,500,600,700,800' },
+    amiri: { family: "'Amiri'", css: 'amiri:400,700', serif: true },
+};
+
+/** Adds the stylesheet for a font once; safe to call repeatedly. */
+export function loadFont(key: FontKey) {
+    const css = FONT_FAMILIES[key]?.css;
+    if (!css || typeof document === 'undefined') return;
+
+    const id = `sf-font-${key}`;
+    if (document.getElementById(id)) return;
+
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.bunny.net/css?family=${css}&display=swap`;
+    document.head.appendChild(link);
+}
+
+const FONT_SCALE: Record<FontSize, number> = { sm: 0.92, md: 1, lg: 1.1 };
+const SPACING: Record<Density, string> = { compact: '0.2rem', comfortable: '0.25rem', spacious: '0.3125rem' };
+
+/** [md, lg, xl, 2xl, 3xl] radii in rem, plus the radius used by pills. */
+const RADIUS: Record<Exclude<RadiusKey, 'theme'>, { scale: number[]; pill: string }> = {
+    none: { scale: [0, 0, 0, 0, 0], pill: '0' },
+    sm: { scale: [0.25, 0.25, 0.375, 0.5, 0.5], pill: '0.375rem' },
+    md: { scale: [0.5, 0.625, 0.75, 1, 1.25], pill: '9999px' },
+    lg: { scale: [0.75, 1, 1.25, 1.5, 2], pill: '9999px' },
+    xl: { scale: [1, 1.25, 1.75, 2.25, 3], pill: '9999px' },
 };
 
 /** Text color that stays readable on top of a solid brand color. */
@@ -53,19 +138,26 @@ const mix = (color: string, percent: number, into: string) => `color-mix(in srgb
 /**
  * CSS variables for one color mode. Everything is derived from a handful of colors:
  * the Tailwind c-* ramp follows the primary color and, when the merchant picked custom
- * background/text colors, the whole neutral k-* ramp is rebuilt from them.
+ * background/text colors, the whole neutral k-* ramp is rebuilt from them. Typography,
+ * density and corner radius override the Tailwind theme tokens the storefront utilities read.
  */
 export function storefrontVars(primary: string, config: StorefrontConfig, dark: boolean): Record<string, string> {
     const accent = config.colors.accent || DEFAULT_ACCENT;
     const palette = dark ? config.colors.dark : config.colors.light;
+    const design = config.design;
     const surface = 'var(--color-surface)';
     const strong = 'var(--color-k-900)';
+
+    const font = FONT_FAMILIES[design.font] ?? FONT_FAMILIES.cairo;
+    const fallback = font.serif ? "'Amiri', 'Cairo', ui-serif, serif" : "'Cairo', ui-sans-serif, system-ui, sans-serif";
 
     const vars: Record<string, string> = {
         '--sf-primary': primary,
         '--sf-accent': accent,
         '--sf-on-primary': onColor(primary),
         '--sf-on-accent': onColor(accent),
+        '--sf-scale': String(FONT_SCALE[design.font_size] ?? 1),
+        '--font-sans': `${font.family}, ${fallback}`,
         '--color-c-50': mix(primary, 10, surface),
         '--color-c-100': mix(primary, 18, surface),
         '--color-c-200': mix(primary, 32, surface),
@@ -77,6 +169,18 @@ export function storefrontVars(primary: string, config: StorefrontConfig, dark: 
         '--color-c-800': mix(primary, 48, strong),
         '--color-c-900': mix(primary, 32, strong),
     };
+
+    if (design.density !== 'comfortable') {
+        vars['--spacing'] = SPACING[design.density];
+    }
+
+    if (design.radius !== 'theme') {
+        const radius = RADIUS[design.radius];
+        ['md', 'lg', 'xl', '2xl', '3xl'].forEach((size, i) => {
+            vars[`--radius-${size}`] = `${radius.scale[i]}rem`;
+        });
+        vars['--sf-pill'] = radius.pill;
+    }
 
     if (palette.surface) {
         vars['--color-surface'] = palette.surface;
@@ -106,5 +210,188 @@ export function storefrontVars(primary: string, config: StorefrontConfig, dark: 
 }
 
 export function storefrontRootClass(config: StorefrontConfig, dark = false): string[] {
-    return ['sf-root', `sf-theme-${config.theme}`, dark ? 'dark' : ''].filter(Boolean);
+    const { design } = config;
+
+    return [
+        'sf-root',
+        'font-sans',
+        `sf-theme-${config.theme}`,
+        `sf-btnstyle-${design.button_style}`,
+        design.button_shape !== 'theme' ? `sf-btnshape-${design.button_shape}` : '',
+        dark ? 'dark' : '',
+    ].filter(Boolean);
+}
+
+/** Inline style of the hero block when a banner image is set. */
+export function heroImageStyle(url: string | null | undefined): Record<string, string> {
+    return url ? { '--sf-hero-image': `url(${JSON.stringify(url)})` } : {};
+}
+
+export interface Preset {
+    key: string;
+    name: string;
+    description: string;
+    theme: StorefrontThemeName;
+    primary: string;
+    accent: string;
+    color_mode: ColorMode;
+    design: DesignConfig;
+    header: HeaderConfig;
+    home: {
+        hero: boolean;
+        categories: boolean;
+        sections: Partial<Record<'best_sellers' | 'most_visited' | 'new_arrivals' | 'on_sale', boolean>>;
+    };
+    product: Partial<Record<'recommended' | 'most_visited' | 'new_arrivals', boolean>>;
+}
+
+const header = (over: Partial<HeaderConfig> = {}): HeaderConfig => ({
+    sticky: true,
+    style: 'surface',
+    show_name: true,
+    show_tagline: true,
+    show_search: true,
+    ...over,
+});
+
+const design = (over: Partial<DesignConfig> = {}): DesignConfig => ({
+    font: 'cairo',
+    font_size: 'md',
+    radius: 'theme',
+    density: 'comfortable',
+    button_style: 'solid',
+    button_shape: 'theme',
+    ...over,
+});
+
+/** Complete starting points: each one sets theme, colors, typography, header and which sections show. */
+export const PRESETS: Preset[] = [
+    {
+        key: 'classic',
+        name: 'الافتراضي',
+        description: 'الشكل الأصلي: ألوان سماوي وماجنتا وزوايا ناعمة.',
+        theme: 'radius',
+        primary: '#00aeef',
+        accent: '#ec008c',
+        color_mode: 'both',
+        design: design(),
+        header: header(),
+        home: { hero: true, categories: true, sections: { best_sellers: false, most_visited: false, new_arrivals: false, on_sale: false } },
+        product: { recommended: true, most_visited: false, new_arrivals: false },
+    },
+    {
+        key: 'fashion',
+        name: 'أزياء راقية',
+        description: 'أسود وذهبي بخط نسخ وأزرار بحدود فقط ومسافات واسعة.',
+        theme: 'luxe',
+        primary: '#b8892e',
+        accent: '#111111',
+        color_mode: 'light',
+        design: design({ font: 'amiri', font_size: 'lg', density: 'spacious', button_style: 'outline', button_shape: 'square' }),
+        header: header({ show_tagline: false }),
+        home: { hero: true, categories: true, sections: { best_sellers: true, most_visited: false, new_arrivals: true, on_sale: false } },
+        product: { recommended: true, most_visited: false, new_arrivals: true },
+    },
+    {
+        key: 'tech',
+        name: 'إلكترونيات وتقنية',
+        description: 'زجاجي داكن بخط IBM Plex وأزرار متدرّجة.',
+        theme: 'glass',
+        primary: '#6366f1',
+        accent: '#06b6d4',
+        color_mode: 'dark',
+        design: design({ font: 'ibm_plex', button_style: 'gradient', radius: 'lg' }),
+        header: header({ style: 'transparent' }),
+        home: { hero: true, categories: true, sections: { best_sellers: true, most_visited: true, new_arrivals: false, on_sale: true } },
+        product: { recommended: true, most_visited: true, new_arrivals: false },
+    },
+    {
+        key: 'food',
+        name: 'مطاعم ومأكولات',
+        description: 'ألوان دافئة بطابع قديم وأزرار كبسولة وهيدر ملوّن.',
+        theme: 'retro',
+        primary: '#d9480f',
+        accent: '#2f9e44',
+        color_mode: 'light',
+        design: design({ font: 'changa', radius: 'md', button_shape: 'pill' }),
+        header: header({ style: 'primary' }),
+        home: { hero: true, categories: true, sections: { best_sellers: true, most_visited: false, new_arrivals: true, on_sale: false } },
+        product: { recommended: true, most_visited: false, new_arrivals: false },
+    },
+    {
+        key: 'gifts',
+        name: 'هدايا وورود',
+        description: 'وردي وبنفسجي بخط Almarai وأزرار هادئة وحواف دائرية.',
+        theme: 'radius',
+        primary: '#ec4899',
+        accent: '#8b5cf6',
+        color_mode: 'light',
+        design: design({ font: 'almarai', density: 'spacious', radius: 'xl', button_style: 'soft', button_shape: 'pill' }),
+        header: header({ style: 'transparent' }),
+        home: { hero: true, categories: true, sections: { best_sellers: false, most_visited: false, new_arrivals: true, on_sale: true } },
+        product: { recommended: true, most_visited: false, new_arrivals: true },
+    },
+    {
+        key: 'home',
+        name: 'ديكور ومنزل',
+        description: 'بسيط وهادئ بخط Tajawal ومسافات واسعة وحدود رفيعة.',
+        theme: 'minimal',
+        primary: '#92400e',
+        accent: '#0f766e',
+        color_mode: 'light',
+        design: design({ font: 'tajawal', density: 'spacious', button_style: 'outline', button_shape: 'square' }),
+        header: header({ sticky: false, show_tagline: false }),
+        home: { hero: true, categories: true, sections: { best_sellers: true, most_visited: false, new_arrivals: true, on_sale: false } },
+        product: { recommended: true, most_visited: false, new_arrivals: false },
+    },
+    {
+        key: 'beauty',
+        name: 'جمال وعناية',
+        description: 'ملمس ناعم (Neo) بألوان فوشيا وأزرار هادئة.',
+        theme: 'neo',
+        primary: '#c026d3',
+        accent: '#f472b6',
+        color_mode: 'light',
+        design: design({ font: 'cairo', radius: 'lg', button_style: 'soft', density: 'spacious' }),
+        header: header(),
+        home: { hero: true, categories: true, sections: { best_sellers: true, most_visited: true, new_arrivals: false, on_sale: false } },
+        product: { recommended: true, most_visited: true, new_arrivals: false },
+    },
+    {
+        key: 'street',
+        name: 'ستريت وجريء',
+        description: 'أصفر وأسود بحدود سميكة وبدون استدارة ومسافات مضغوطة.',
+        theme: 'brutal',
+        primary: '#facc15',
+        accent: '#111111',
+        color_mode: 'light',
+        design: design({ font: 'changa', radius: 'none', density: 'compact', button_shape: 'square' }),
+        header: header({ style: 'primary' }),
+        home: { hero: true, categories: true, sections: { best_sellers: true, most_visited: false, new_arrivals: true, on_sale: true } },
+        product: { recommended: true, most_visited: false, new_arrivals: true },
+    },
+];
+
+const emptyPalette = (): Palette => ({ background: null, surface: null, text: null });
+
+/** Applies a preset onto a config; texts, images and the product grid size are left alone. */
+export function applyPreset(config: StorefrontConfig, preset: Preset): StorefrontConfig {
+    const next: StorefrontConfig = JSON.parse(JSON.stringify(config));
+
+    next.theme = preset.theme;
+    next.color_mode = preset.color_mode;
+    next.colors = { accent: preset.accent, light: emptyPalette(), dark: emptyPalette() };
+    next.design = { ...preset.design };
+    next.header = { ...preset.header };
+    next.home.hero.enabled = preset.home.hero;
+    next.home.categories.enabled = preset.home.categories;
+
+    for (const [key, enabled] of Object.entries(preset.home.sections)) {
+        next.home.sections[key as keyof typeof next.home.sections].enabled = !!enabled;
+    }
+    for (const [key, enabled] of Object.entries(preset.product)) {
+        next.product[key as keyof typeof next.product].enabled = !!enabled;
+    }
+
+    return next;
 }

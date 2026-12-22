@@ -3,7 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 import { pinStorefrontMode, releaseStorefrontMode, useTheme } from '@/composables/useTheme';
-import { DEFAULT_PRIMARY, type StorefrontConfig, storefrontRootClass, storefrontVars } from '@/composables/useStorefrontTheme';
+import { DEFAULT_PRIMARY, loadFont, type StorefrontConfig, storefrontRootClass, storefrontVars } from '@/composables/useStorefrontTheme';
 import type { AppPageProps } from '@/types';
 
 const props = defineProps<{
@@ -14,6 +14,7 @@ const props = defineProps<{
         contact_phone?: string | null;
         contact_email?: string | null;
         currency?: string;
+        logo_url?: string | null;
         storefront?: StorefrontConfig;
     };
     initialSearch?: string;
@@ -36,8 +37,17 @@ const { isDark } = useTheme();
 watch(colorMode, (mode) => pinStorefrontMode(mode), { immediate: true });
 onBeforeUnmount(releaseStorefrontMode);
 
-const rootClass = computed(() => (config.value ? storefrontRootClass(config.value) : ['sf-root', 'sf-theme-radius']));
+watch(() => config.value?.design.font, (font) => font && loadFont(font), { immediate: true });
+
+const rootClass = computed(() => (config.value ? storefrontRootClass(config.value) : ['sf-root', 'sf-theme-radius', 'font-sans']));
 const rootStyle = computed(() => (config.value ? storefrontVars(primary.value, config.value, isDark.value) : {}));
+
+const header = computed(() => config.value?.header ?? { sticky: true, style: 'surface', show_name: true, show_tagline: true, show_search: true });
+const headerClass = computed(() => [
+    header.value.sticky ? 'sticky top-0 z-20' : 'relative z-20',
+    header.value.style === 'primary' ? 'sf-header-primary' : header.value.style === 'transparent' ? 'sf-header-clear' : 'bg-surface',
+]);
+const storeName = computed(() => props.storeSettings?.store_name || tenant.value?.name || '');
 
 function submitSearch() {
     router.get('/', { q: searchQuery.value || undefined }, { preserveState: true });
@@ -48,25 +58,27 @@ function submitSearch() {
     <div class="flex min-h-screen flex-col bg-k-50 text-k-900" :class="rootClass" :style="rootStyle">
         <div v-if="announcement" class="sf-announcement px-4 py-1.5 text-center text-xs font-bold">{{ announcement }}</div>
 
-        <header class="bg-surface border-b border-k-200 sticky top-0 z-20">
+        <header class="border-b border-k-200" :class="headerClass">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
                 <Link href="/" class="flex items-center gap-3">
+                    <img v-if="storeSettings?.logo_url" :src="storeSettings.logo_url" :alt="storeName" class="h-10 w-auto max-w-40 object-contain" />
                     <div
+                        v-else
                         class="sf-btn w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-lg shadow-sm"
                     >
-                        {{ (storeSettings?.store_name || tenant?.name || 'U').charAt(0) }}
+                        {{ (storeName || 'U').charAt(0) }}
                     </div>
-                    <div>
-                        <div class="text-lg font-extrabold text-k-900">
-                            {{ storeSettings?.store_name || tenant?.name }}
+                    <div v-if="header.show_name || (header.show_tagline && storeSettings?.tagline)">
+                        <div v-if="header.show_name" class="text-lg font-extrabold text-k-900">
+                            {{ storeName }}
                         </div>
-                        <div v-if="storeSettings?.tagline" class="text-xs text-k-500">
+                        <div v-if="header.show_tagline && storeSettings?.tagline" class="text-xs text-k-500">
                             {{ storeSettings.tagline }}
                         </div>
                     </div>
                 </Link>
 
-                <form @submit.prevent="submitSearch" class="flex-1 max-w-md">
+                <form v-if="header.show_search" @submit.prevent="submitSearch" class="flex-1 max-w-md">
                     <div class="relative">
                         <input
                             v-model="searchQuery"

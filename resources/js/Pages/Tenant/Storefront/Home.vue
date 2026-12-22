@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ProductCard, { type CardProduct } from '@/Components/storefront/ProductCard.vue';
 import ProductSection from '@/Components/storefront/ProductSection.vue';
-import type { StorefrontConfig } from '@/composables/useStorefrontTheme';
+import { heroImageStyle, type StorefrontConfig } from '@/composables/useStorefrontTheme';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 
 const props = defineProps<{
@@ -14,6 +14,8 @@ const props = defineProps<{
         contact_phone: string | null;
         contact_email: string | null;
         currency: string;
+        logo_url: string | null;
+        banner_url: string | null;
         storefront: StorefrontConfig;
     };
     categories: {
@@ -54,7 +56,12 @@ const badges: Record<string, string> = {
     <Head :title="storeSettings.store_name" />
 
     <StorefrontLayout :store-settings="storeSettings" :initial-search="filters.q">
-        <section v-if="home.hero.enabled" class="sf-hero mb-8 rounded-3xl p-8 sm:p-10">
+        <section
+            v-if="home.hero.enabled"
+            class="sf-hero mb-8 rounded-3xl p-8 sm:p-10"
+            :class="storeSettings.banner_url ? ['sf-hero-image', home.hero.overlay ? '' : 'sf-hero-clear'] : []"
+            :style="heroImageStyle(storeSettings.banner_url)"
+        >
             <h1 class="text-2xl font-extrabold sm:text-4xl">{{ hero.title }}</h1>
             <p class="mt-2 max-w-2xl text-sm opacity-85 sm:text-base">{{ hero.subtitle }}</p>
         </section>

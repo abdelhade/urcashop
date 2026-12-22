@@ -170,6 +170,30 @@
 
 .sf-root {
     --sf-ink: var(--color-k-900);
+    --sf-scale: 1;
+
+    /* The text scale follows the merchant's font-size setting. */
+    --text-xs: calc(0.8125rem * var(--sf-scale));
+    --text-xs--line-height: 1.538;
+    --text-sm: calc(0.9375rem * var(--sf-scale));
+    --text-sm--line-height: 1.493;
+    --text-base: calc(1.0625rem * var(--sf-scale));
+    --text-base--line-height: 1.553;
+    --text-lg: calc(1.125rem * var(--sf-scale));
+    --text-lg--line-height: 1.556;
+    --text-xl: calc(1.25rem * var(--sf-scale));
+    --text-xl--line-height: 1.4;
+    --text-2xl: calc(1.5rem * var(--sf-scale));
+    --text-2xl--line-height: 1.333;
+    --text-3xl: calc(1.875rem * var(--sf-scale));
+    --text-3xl--line-height: 1.2;
+    --text-4xl: calc(2.25rem * var(--sf-scale));
+    --text-4xl--line-height: 1.111;
+}
+
+/* Pills follow the radius setting (themes and the merchant can square them off). */
+.sf-root .rounded-full {
+    border-radius: var(--sf-pill, 9999px);
 }
 
 /* Primary action button. */
@@ -232,10 +256,7 @@
     --radius-xl: 0;
     --radius-2xl: 0;
     --radius-3xl: 0;
-}
-
-.sf-theme-brutal .rounded-full {
-    border-radius: 0;
+    --sf-pill: 0;
 }
 
 .sf-theme-brutal .border {
@@ -353,10 +374,7 @@
     --radius-xl: 0.25rem;
     --radius-2xl: 0.25rem;
     --radius-3xl: 0.25rem;
-}
-
-.sf-theme-minimal .rounded-full {
-    border-radius: 0.25rem;
+    --sf-pill: 0.25rem;
 }
 
 .sf-theme-minimal [class*='shadow-'] {
@@ -383,4 +401,315 @@
 .sf-theme-minimal .sf-announcement {
     background-color: var(--color-k-900);
     color: var(--color-k-50);
+}
+
+/* ---------- neo: soft extruded surfaces on a single base color ---------- */
+.sf-theme-neo {
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.5rem;
+    --radius-3xl: 2rem;
+    --sf-neo-bg: var(--color-k-100);
+    --sf-neo-hi: rgb(255 255 255 / 0.8);
+    --sf-neo-lo: rgb(0 0 0 / 0.14);
+    --color-surface: var(--sf-neo-bg);
+
+    background-color: var(--sf-neo-bg);
+}
+
+.dark .sf-theme-neo,
+.sf-theme-neo.dark {
+    --sf-neo-hi: rgb(255 255 255 / 0.05);
+    --sf-neo-lo: rgb(0 0 0 / 0.55);
+}
+
+.sf-theme-neo [class*='border-k-'] {
+    border-color: transparent;
+}
+
+.sf-theme-neo :is(.bg-surface):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl),
+.sf-theme-neo [class*='shadow-']:not([class*='shadow-none']) {
+    box-shadow: 8px 8px 18px var(--sf-neo-lo), -8px -8px 18px var(--sf-neo-hi);
+}
+
+.sf-theme-neo header.bg-surface,
+.sf-theme-neo footer.bg-surface {
+    box-shadow: 0 10px 20px -12px var(--sf-neo-lo);
+}
+
+.sf-theme-neo input:not([type='checkbox']):not([type='radio']):not([type='color']) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: inset 4px 4px 8px var(--sf-neo-lo), inset -4px -4px 8px var(--sf-neo-hi);
+}
+
+.sf-theme-neo .sf-btn {
+    box-shadow: 5px 5px 12px var(--sf-neo-lo), -5px -5px 12px var(--sf-neo-hi);
+}
+
+.sf-theme-neo .sf-btn:active:not(:disabled) {
+    box-shadow: inset 3px 3px 7px rgb(0 0 0 / 0.28);
+}
+
+.sf-theme-neo .sf-hero {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--sf-primary) 88%, #ffffff), color-mix(in srgb, var(--sf-primary) 82%, #000000));
+    color: var(--sf-on-primary);
+    box-shadow: 10px 10px 22px var(--sf-neo-lo), -10px -10px 22px var(--sf-neo-hi);
+}
+
+/* ---------- retro: warm paper, ink outlines, offset shadows ---------- */
+.sf-theme-retro {
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.625rem;
+    --radius-2xl: 0.75rem;
+    --radius-3xl: 1rem;
+    --sf-pill: 0.625rem;
+    --color-k-50: #f6edd9;
+    --color-k-100: #eee0c4;
+    --color-k-200: #dcc9a3;
+    --color-k-300: #c3a97b;
+    --color-k-400: #9c8460;
+    --color-k-500: #7a6548;
+    --color-k-600: #5f4c35;
+    --color-k-700: #4a3a29;
+    --color-k-800: #3b2a20;
+    --color-k-900: #2b1d15;
+    --color-k-950: #1e140e;
+    --color-surface: #fffaf0;
+}
+
+.dark .sf-theme-retro,
+.sf-theme-retro.dark {
+    --color-k-50: #1d1610;
+    --color-k-100: #2a2018;
+    --color-k-200: #3d2e22;
+    --color-k-300: #5a4532;
+    --color-k-400: #8c7358;
+    --color-k-500: #b09878;
+    --color-k-600: #c8b390;
+    --color-k-700: #ddcaa8;
+    --color-k-800: #eadcc0;
+    --color-k-900: #f6ecd8;
+    --color-k-950: #fbf4e6;
+    --color-surface: #251c15;
+}
+
+.sf-theme-retro .border {
+    border-width: 2px;
+}
+
+.sf-theme-retro [class*='border-k-'] {
+    border-color: var(--color-k-800);
+}
+
+.sf-theme-retro :is(.bg-surface):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl),
+.sf-theme-retro [class*='shadow-']:not([class*='shadow-none']) {
+    box-shadow: 4px 4px 0 0 var(--color-k-800);
+}
+
+.sf-theme-retro header.bg-surface,
+.sf-theme-retro footer.bg-surface {
+    box-shadow: none;
+}
+
+.sf-theme-retro .sf-btn {
+    border: 2px solid var(--color-k-800);
+    box-shadow: 3px 3px 0 0 var(--color-k-800);
+    font-weight: 800;
+}
+
+.sf-theme-retro .sf-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 0 var(--color-k-800);
+}
+
+.sf-theme-retro .sf-badge {
+    border: 2px solid var(--color-k-800);
+    transform: rotate(-4deg);
+}
+
+.sf-theme-retro .sf-section-title {
+    border-bottom: 3px double var(--color-k-800);
+    padding-bottom: 0.35rem;
+}
+
+.sf-theme-retro .sf-hero {
+    background-color: var(--sf-primary);
+    background-image: radial-gradient(rgb(0 0 0 / 0.14) 1.5px, transparent 1.6px);
+    background-size: 14px 14px;
+    color: var(--sf-on-primary);
+    border: 3px solid var(--color-k-800);
+    box-shadow: 6px 6px 0 0 var(--color-k-800);
+}
+
+/* ---------- luxe: ivory/black with thin gold lines ---------- */
+.sf-theme-luxe {
+    --radius-md: 0.125rem;
+    --radius-lg: 0.125rem;
+    --radius-xl: 0.1875rem;
+    --radius-2xl: 0.1875rem;
+    --radius-3xl: 0.25rem;
+    --sf-pill: 0.125rem;
+    --color-k-50: #faf8f3;
+    --color-k-100: #f2efe6;
+    --color-k-200: #e4dfd0;
+    --color-k-300: #cdc6b0;
+    --color-k-400: #9d9580;
+    --color-k-500: #766f5c;
+    --color-k-600: #5a5445;
+    --color-k-700: #3f3b30;
+    --color-k-800: #26231b;
+    --color-k-900: #14110d;
+    --color-k-950: #0b0a08;
+    --color-surface: #ffffff;
+}
+
+.dark .sf-theme-luxe,
+.sf-theme-luxe.dark {
+    --color-k-50: #0b0a08;
+    --color-k-100: #14120e;
+    --color-k-200: #26221a;
+    --color-k-300: #3e382a;
+    --color-k-400: #7a7057;
+    --color-k-500: #a59a7e;
+    --color-k-600: #bdb294;
+    --color-k-700: #d6ccb0;
+    --color-k-800: #e8dfc6;
+    --color-k-900: #f6efdc;
+    --color-k-950: #fbf7ec;
+    --color-surface: #14120e;
+}
+
+.sf-theme-luxe [class*='border-k-'] {
+    border-color: color-mix(in srgb, var(--sf-primary) 38%, var(--color-k-200));
+}
+
+.sf-theme-luxe [class*='shadow-'] {
+    box-shadow: none;
+}
+
+.sf-theme-luxe :is(.bg-surface):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
+    box-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.4);
+}
+
+.sf-theme-luxe .sf-btn {
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sf-on-primary) 35%, transparent);
+}
+
+.sf-theme-luxe .sf-section-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    letter-spacing: 0.04em;
+}
+
+.sf-theme-luxe .sf-section-title::before,
+.sf-theme-luxe .sf-section-title::after {
+    content: '';
+    flex: 1;
+    width: auto;
+    height: 1px;
+    margin: 0;
+    background-color: color-mix(in srgb, var(--sf-primary) 55%, transparent);
+    border-radius: 0;
+}
+
+.sf-theme-luxe .sf-hero {
+    background: linear-gradient(135deg, #0b0a08, #241d0b);
+    color: #f6e9c8;
+    border: 1px solid color-mix(in srgb, var(--sf-primary) 75%, transparent);
+    box-shadow: inset 0 0 0 5px #0b0a08, inset 0 0 0 6px color-mix(in srgb, var(--sf-primary) 55%, transparent);
+}
+
+/* ==========================================================================
+ * Merchant design options: button style/shape, header style, hero banner image.
+ * Declared after the themes so they can override a theme's button look.
+ * ========================================================================== */
+.sf-root.sf-btnstyle-outline .sf-btn {
+    background: transparent;
+    color: var(--sf-primary);
+    border: 2px solid var(--sf-primary);
+    box-shadow: none;
+}
+
+.sf-root.sf-btnstyle-outline .sf-btn:hover:not(:disabled) {
+    background: var(--sf-primary);
+    color: var(--sf-on-primary);
+    opacity: 1;
+}
+
+.sf-root.sf-btnstyle-gradient .sf-btn {
+    background: linear-gradient(135deg, var(--sf-primary), color-mix(in srgb, var(--sf-primary) 55%, var(--sf-accent)));
+    color: var(--sf-on-primary);
+}
+
+.sf-root.sf-btnstyle-soft .sf-btn {
+    background: color-mix(in srgb, var(--sf-primary) 16%, var(--color-surface));
+    color: var(--color-c-700);
+    border: 1px solid color-mix(in srgb, var(--sf-primary) 30%, transparent);
+    box-shadow: none;
+}
+
+.sf-root.sf-btnstyle-soft .sf-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--sf-primary) 26%, var(--color-surface));
+    opacity: 1;
+}
+
+.sf-root.sf-btnshape-square .sf-btn {
+    border-radius: 0;
+}
+
+.sf-root.sf-btnshape-rounded .sf-btn {
+    border-radius: 0.625rem;
+}
+
+.sf-root.sf-btnshape-pill .sf-btn {
+    border-radius: 9999px;
+}
+
+.sf-root .sf-header-primary {
+    background-color: var(--sf-primary);
+    color: var(--sf-on-primary);
+    border-color: transparent;
+}
+
+.sf-root .sf-header-primary :is(.text-k-900, .text-k-800, .text-k-700, .text-k-600, .text-k-500, .text-k-400) {
+    color: inherit;
+}
+
+.sf-root .sf-header-primary .sf-btn,
+.sf-root .sf-header-primary .sf-btn:hover:not(:disabled) {
+    background: var(--sf-on-primary);
+    color: var(--sf-primary);
+    border-color: var(--sf-on-primary);
+    opacity: 1;
+}
+
+.sf-root .sf-header-clear {
+    background-color: color-mix(in srgb, var(--color-k-50) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-color: color-mix(in srgb, var(--color-k-900) 8%, transparent);
+}
+
+.sf-root .sf-hero.sf-hero-image {
+    background: linear-gradient(rgb(0 0 0 / var(--sf-overlay, 0.5)), rgb(0 0 0 / var(--sf-overlay, 0.5))), var(--sf-hero-image) center / cover no-repeat;
+    color: #ffffff;
+    min-height: 14rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.sf-root .sf-hero.sf-hero-image.sf-hero-clear {
+    --sf-overlay: 0;
+    text-shadow: 0 2px 14px rgb(0 0 0 / 0.65);
+}
+
+.sf-root .sf-hero.sf-hero-image p {
+    color: inherit;
 }

@@ -10,6 +10,9 @@ final class StorefrontConfig
         'radius' => 'Radius',
         'glass' => 'Glass',
         'minimal' => 'Minimal',
+        'neo' => 'Neo',
+        'retro' => 'Retro',
+        'luxe' => 'Luxe',
     ];
 
     public const COLOR_MODES = [
@@ -17,6 +20,27 @@ final class StorefrontConfig
         'dark' => 'داكن فقط',
         'both' => 'الاثنان (مع زر تبديل)',
     ];
+
+    public const FONTS = [
+        'cairo' => 'Cairo',
+        'tajawal' => 'Tajawal',
+        'almarai' => 'Almarai',
+        'ibm_plex' => 'IBM Plex Sans Arabic',
+        'changa' => 'Changa',
+        'amiri' => 'Amiri (نسخ)',
+    ];
+
+    public const FONT_SIZES = ['sm' => 'صغير', 'md' => 'متوسط', 'lg' => 'كبير'];
+
+    public const RADII = ['theme' => 'حسب الثيم', 'none' => 'بدون', 'sm' => 'صغيرة', 'md' => 'متوسطة', 'lg' => 'كبيرة', 'xl' => 'دائرية'];
+
+    public const DENSITIES = ['compact' => 'مضغوط', 'comfortable' => 'مريح', 'spacious' => 'واسع'];
+
+    public const BUTTON_STYLES = ['solid' => 'مليء', 'outline' => 'حدود فقط', 'gradient' => 'متدرّج', 'soft' => 'هادئ'];
+
+    public const BUTTON_SHAPES = ['theme' => 'حسب الثيم', 'square' => 'حادة', 'rounded' => 'مستديرة', 'pill' => 'كبسولة'];
+
+    public const HEADER_STYLES = ['surface' => 'سادة', 'transparent' => 'شفاف ضبابي', 'primary' => 'بلون المتجر'];
 
     /** Home sections that list products, in display order. */
     public const HOME_SECTIONS = ['best_sellers', 'most_visited', 'new_arrivals', 'on_sale'];
@@ -42,9 +66,24 @@ final class StorefrontConfig
                 'light' => $palette,
                 'dark' => $palette,
             ],
+            'design' => [
+                'font' => 'cairo',
+                'font_size' => 'md',
+                'radius' => 'theme',
+                'density' => 'comfortable',
+                'button_style' => 'solid',
+                'button_shape' => 'theme',
+            ],
+            'header' => [
+                'sticky' => true,
+                'style' => 'surface',
+                'show_name' => true,
+                'show_tagline' => true,
+                'show_search' => true,
+            ],
             'home' => [
                 'announcement' => '',
-                'hero' => ['enabled' => true, 'title' => '', 'subtitle' => ''],
+                'hero' => ['enabled' => true, 'title' => '', 'subtitle' => '', 'overlay' => true],
                 'categories' => ['enabled' => true],
                 'sections' => [
                     'best_sellers' => $section(false),
