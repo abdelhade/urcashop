@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
 import type { AppPageProps } from '@/types';
 
 interface LowStockAlert {
@@ -18,7 +17,8 @@ const tenant = computed(() => page.props.tenant);
 const user = computed(() => page.props.auth.user);
 const flash = computed(() => page.props.flash);
 
-const wsConnected = ref(false);
+const menuOpen = ref(false);
+const currentItem = computed(() => navItems.find((i) => i.match(page.url)) ?? navItems[0]);
 const liveAlerts = ref<LowStockAlert[]>([]);
 const alertsOpen = ref(false);
 
@@ -36,19 +36,6 @@ let channelName: string | null = null;
 onMounted(() => {
     if (!window.Echo || !tenant.value?.id) {
         return;
-    }
-
-    const connection = (
-        window.Echo.connector as {
-            pusher?: { connection?: { state?: string; bind?: (ev: string, cb: () => void) => void } };
-        }
-    )?.pusher?.connection;
-
-    if (connection) {
-        wsConnected.value = connection.state === 'connected';
-        connection.bind?.('connected', () => (wsConnected.value = true));
-        connection.bind?.('disconnected', () => (wsConnected.value = false));
-        connection.bind?.('unavailable', () => (wsConnected.value = false));
     }
 
     channelName = `tenant.${tenant.value.id}.orders`;
@@ -134,43 +121,67 @@ function logout() {
         <div class="flex min-w-0 flex-1 flex-col">
             <header class="relative z-20 flex h-12 shrink-0 items-center gap-2 border-b border-k-200 bg-surface px-3">
                 <!-- mobile nav -->
-                <nav class="flex items-center gap-1 overflow-x-auto lg:hidden">
-                    <Link
-                        v-for="item in navItems"
-                        :key="item.href"
-                        :href="item.href"
-                        class="whitespace-nowrap rounded-md px-2 py-1 text-[14px] font-bold"
-                        :class="item.match($page.url) ? 'bg-kd-800 text-white' : 'text-k-600'"
+                <div class="relative lg:hidden">
+                    <button
+                        type="button"
+                        class="flex items-center gap-1.5 rounded-md bg-kd-800 px-2.5 py-1 text-[14px] font-bold text-white"
+                        :aria-expanded="menuOpen"
+                        @click="menuOpen = !menuOpen"
                     >
-                        {{ item.label }}
-                    </Link>
-                </nav>
+                        <i class="inline-block size-1.5 rounded-full" :class="currentItem.dot"></i>
+                        <span>{{ currentItem.label }}</span>
+                        <svg class="size-3 transition" :class="menuOpen ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
 
-                <span
-                    class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[13px] font-bold"
-                    :class="wsConnected ? 'bg-c-50 text-c-700' : 'bg-y-100 text-y-800'"
-                >
-                    <i class="size-1.5 rounded-full" :class="wsConnected ? 'animate-pulse bg-c-500' : 'bg-y-500'"></i>
-                    {{ wsConnected ? 'لحظي (Reverb)' : 'HTTP' }}
-                </span>
+                    <template v-if="menuOpen">
+                        <div class="fixed inset-0 z-30" @click="menuOpen = false"></div>
+                        <nav class="absolute start-0 top-full z-40 mt-1 w-52 space-y-0.5 rounded-lg border border-k-200 bg-surface p-1.5 shadow-lg">
+                            <Link
+                                v-for="item in navItems"
+                                :key="item.href"
+                                :href="item.href"
+                                class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[14px] font-bold"
+                                :class="item.match($page.url) ? 'bg-kd-800 text-white' : 'text-k-700 hover:bg-k-100'"
+                                @click="menuOpen = false"
+                            >
+                                <i class="inline-block size-1.5 rounded-full" :class="item.dot"></i>
+                                {{ item.label }}
+                            </Link>
+                            <a href="/" target="_blank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-[14px] font-medium text-k-500 hover:bg-k-100">
+                                <span>معاينة المتجر</span>
+                                <span>↗</span>
+                            </a>
+                        </nav>
+                    </template>
+                </div>
 
                 <div class="ms-auto flex items-center gap-2">
-                    <ThemeToggle />
                     <div class="relative">
                         <button
                             type="button"
                             @click="alertsOpen = !alertsOpen"
-                            class="relative inline-flex items-center gap-1.5 rounded-md border border-k-200 bg-k-50 px-2.5 py-1 text-[14px] font-bold text-k-700 hover:bg-k-100"
+                            aria-label="التنبيهات"
+                            title="التنبيهات"
+                            class="relative inline-flex size-8 items-center justify-center rounded-md border border-k-200 bg-k-50 text-k-700 hover:bg-k-100"
                         >
-                            التنبيهات
-                            <span v-if="liveAlerts.length > 0" class="rounded-full bg-m-500 px-1.5 text-[13px] text-white">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                            </svg>
+                            <span
+                                v-if="liveAlerts.length > 0"
+                                class="absolute -end-1 -top-1 min-w-4 rounded-full bg-m-500 px-1 text-center text-[11px] font-bold leading-4 text-white"
+                            >
                                 {{ liveAlerts.length }}
                             </span>
                         </button>
 
+                        <div v-if="alertsOpen" class="fixed inset-0 z-30" @click="alertsOpen = false"></div>
                         <div
                             v-if="alertsOpen"
-                            class="absolute end-0 mt-1.5 w-72 rounded-lg border border-k-200 bg-surface p-2 shadow-xl"
+                            class="absolute end-0 z-40 mt-1.5 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-k-200 bg-surface p-2 shadow-xl"
                         >
                             <div class="mb-1.5 flex items-center justify-between border-b border-k-100 pb-1.5">
                                 <span class="text-[14px] font-bold">تنبيهات لحظية</span>

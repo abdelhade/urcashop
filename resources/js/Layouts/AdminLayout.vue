@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 import type { AppPageProps } from '@/types';
 
@@ -15,6 +15,9 @@ const navItems = [
     { label: 'الفواتير', href: '/admin/invoices', dot: 'bg-m-500', match: (url: string) => url.startsWith('/admin/invoices') },
     { label: 'سجل التدقيق', href: '/admin/audit', dot: 'bg-k-400', match: (url: string) => url.startsWith('/admin/audit') },
 ];
+
+const menuOpen = ref(false);
+const currentItem = computed(() => navItems.find((i) => i.match(page.url)) ?? navItems[0]);
 
 function logout() {
     router.post('/admin/logout');
@@ -59,17 +62,41 @@ function logout() {
 
         <div class="flex min-w-0 flex-1 flex-col">
             <header class="relative z-20 flex h-12 shrink-0 items-center gap-2 border-b border-k-200 bg-surface px-3">
-                <nav class="flex items-center gap-1 overflow-x-auto lg:hidden">
-                    <Link
-                        v-for="item in navItems"
-                        :key="item.href"
-                        :href="item.href"
-                        class="whitespace-nowrap rounded-md px-2 py-1 text-[14px] font-bold"
-                        :class="item.match($page.url) ? 'bg-kd-800 text-white' : 'text-k-600'"
+                <div class="relative lg:hidden">
+                    <button
+                        type="button"
+                        class="flex items-center gap-1.5 rounded-md bg-kd-800 px-2.5 py-1 text-[14px] font-bold text-white"
+                        :aria-expanded="menuOpen"
+                        @click="menuOpen = !menuOpen"
                     >
-                        {{ item.label }}
-                    </Link>
-                </nav>
+                        <i class="inline-block size-1.5 rounded-full" :class="currentItem.dot"></i>
+                        <span>{{ currentItem.label }}</span>
+                        <svg class="size-3 transition" :class="menuOpen ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+
+                    <template v-if="menuOpen">
+                        <div class="fixed inset-0 z-30" @click="menuOpen = false"></div>
+                        <nav class="absolute start-0 top-full z-40 mt-1 w-48 space-y-0.5 rounded-lg border border-k-200 bg-surface p-1.5 shadow-lg">
+                            <Link
+                                v-for="item in navItems"
+                                :key="item.href"
+                                :href="item.href"
+                                class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[14px] font-bold"
+                                :class="item.match($page.url) ? 'bg-kd-800 text-white' : 'text-k-700 hover:bg-k-100'"
+                                @click="menuOpen = false"
+                            >
+                                <i class="inline-block size-1.5 rounded-full" :class="item.dot"></i>
+                                {{ item.label }}
+                            </Link>
+                            <a href="/" target="_blank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-[14px] font-medium text-k-500 hover:bg-k-100">
+                                <span>الموقع العام</span>
+                                <span>↗</span>
+                            </a>
+                        </nav>
+                    </template>
+                </div>
 
                 <div class="ms-auto flex items-center gap-2">
                     <ThemeToggle />
