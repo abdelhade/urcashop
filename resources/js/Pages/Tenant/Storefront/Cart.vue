@@ -71,7 +71,7 @@ const isDefault = (title: string) => ['', 'افتراضي', 'Default'].includes(
             <div class="divide-y divide-k-100 overflow-hidden rounded-2xl border border-k-200 bg-surface lg:col-span-8">
                 <div v-for="line in cart.items" :key="line.id" :class="['flex items-center gap-3 p-3 transition', busy === line.id && 'opacity-50']">
                     <Link :href="`/products/${line.product_slug}`" class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-k-100 text-[12px] text-k-400">
-                        <img v-if="line.image" :src="line.image" :alt="line.product_name" class="size-full object-cover" />
+                        <img v-if="line.image" :src="line.image" :alt="line.product_name" class="size-full object-contain" />
                         <span v-else>صورة</span>
                     </Link>
 

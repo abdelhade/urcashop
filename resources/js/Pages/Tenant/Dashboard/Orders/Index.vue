@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
+import LoadingMore from '@/Components/LoadingMore.vue';
 import { ref } from 'vue';
 import { orderStatusClass as statusClass } from '@/composables/useOrderStatus';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
@@ -21,7 +22,7 @@ interface OrderRow {
 }
 
 const props = defineProps<{
-    orders: { data: OrderRow[]; links: { url: string | null; label: string; active: boolean }[]; from: number | null; to: number | null; total: number };
+    orders: { data: OrderRow[]; total: number };
     filters: { status: string; payment_method: string; search: string };
     statusLabels: Record<string, string>;
     methodLabels: Record<string, string>;
@@ -101,7 +102,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         </div>
 
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-k-200 bg-surface">
-            <div class="min-h-0 flex-1 overflow-auto">
+            <InfiniteScroll data="orders" preserve-url class="min-h-0 flex-1 overflow-auto">
                 <table class="w-full text-xs">
                     <thead class="sticky top-0 bg-k-50 text-[14px] text-k-500">
                         <tr>
@@ -154,15 +155,10 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                         </tr>
                     </tbody>
                 </table>
-            </div>
-            <div v-if="orders.total" class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500">
-                <span>عرض {{ orders.from }}–{{ orders.to }} من {{ orders.total }}</span>
-                <nav v-if="orders.links.length > 3" class="flex flex-wrap items-center gap-1" dir="ltr">
-                    <template v-for="(l, i) in orders.links" :key="i">
-                        <Link v-if="l.url" :href="l.url" preserve-scroll :class="['min-w-6 rounded px-2 py-0.5 text-center font-semibold', l.active ? 'bg-c-500 text-white' : 'text-k-700 hover:bg-k-200']" v-html="l.label" />
-                        <span v-else class="min-w-6 px-2 py-0.5 text-center text-k-300" v-html="l.label" />
-                    </template>
-                </nav>
+                <template #loading><LoadingMore /></template>
+            </InfiniteScroll>
+            <div v-if="orders.total" class="border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500">
+                عرض {{ orders.data.length }} من {{ orders.total }}
             </div>
         </div>
     </DashboardLayout>

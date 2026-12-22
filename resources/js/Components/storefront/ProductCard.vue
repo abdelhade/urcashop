@@ -39,7 +39,7 @@ const discount = computed(() => {
         class="sf-card sf-reveal shadow-card group flex flex-col overflow-hidden rounded-2xl border border-k-200 bg-surface"
     >
         <div class="sf-card-img relative aspect-square overflow-hidden bg-k-100">
-            <img v-if="product.primary_image" :src="product.primary_image.url" :alt="product.name" class="h-full w-full object-cover" />
+            <img v-if="product.primary_image" :src="product.primary_image.url" :alt="product.name" class="h-full w-full object-contain" />
             <div v-else class="flex h-full w-full items-center justify-center px-3 text-center text-sm font-semibold text-k-400">
                 {{ product.name }}
             </div>

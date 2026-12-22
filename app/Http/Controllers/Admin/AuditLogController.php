@@ -25,7 +25,7 @@ class AuditLogController extends Controller
             ->through(fn (AuditLog $l) => self::present($l));
 
         return Inertia::render('Admin/Audit/Index', [
-            'logs' => $logs,
+            'logs' => Inertia::scroll($logs),
             'filters' => ['action' => $action, 'tenant' => $tenant],
             'actionLabels' => AuditLog::ACTION_LABELS,
         ]);

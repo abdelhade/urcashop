@@ -158,7 +158,7 @@ const isDefault = (title: string) => ['', 'افتراضي', 'Default'].includes(
                     <ul class="divide-y divide-k-100">
                         <li v-for="item in order.items" :key="item.id" class="flex items-center gap-3 py-2">
                             <div class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-k-100 text-[11px] text-k-400">
-                                <img v-if="item.image" :src="item.image" :alt="item.product_name" class="size-full object-cover" />
+                                <img v-if="item.image" :src="item.image" :alt="item.product_name" class="size-full object-contain" />
                                 <span v-else>صورة</span>
                             </div>
                             <div class="min-w-0 flex-1">

@@ -56,7 +56,7 @@ class OrderController extends Controller
         $counts = Order::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
 
         return Inertia::render('Tenant/Dashboard/Orders/Index', [
-            'orders' => $orders,
+            'orders' => Inertia::scroll($orders),
             'filters' => ['status' => $status, 'payment_method' => $method, 'search' => $search],
             'statusLabels' => Order::STATUS_LABELS,
             'methodLabels' => Order::PAYMENT_METHOD_LABELS,

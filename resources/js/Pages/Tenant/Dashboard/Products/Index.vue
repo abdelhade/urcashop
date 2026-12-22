@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, Link, router, usePage } from '@inertiajs/vue3';
+import LoadingMore from '@/Components/LoadingMore.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import type { AppPageProps } from '@/types';
@@ -26,18 +27,9 @@ interface ProductItem {
     primary_image?: { url: string } | null;
 }
 
-interface PageLink {
-    url: string | null;
-    label: string;
-    active: boolean;
-}
-
 const props = defineProps<{
     products: {
         data: ProductItem[];
-        links: PageLink[];
-        from: number | null;
-        to: number | null;
         total: number;
     };
     categories: { id: number; name: string }[];
@@ -163,7 +155,7 @@ const inputCls =
         </div>
 
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-k-200 bg-surface">
-            <div class="min-h-0 flex-1 overflow-auto">
+            <InfiniteScroll data="products" preserve-url class="min-h-0 flex-1 overflow-auto">
                 <table class="w-full text-xs">
                     <thead class="sticky top-0 z-10 bg-k-50 text-[14px] text-k-500">
                         <tr class="text-start">
@@ -182,7 +174,7 @@ const inputCls =
                                     <div
                                         class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-k-100 text-[12px] text-k-400"
                                     >
-                                        <img v-if="p.primary_image" :src="p.primary_image.url" :alt="p.name" class="h-full w-full object-cover" />
+                                        <img v-if="p.primary_image" :src="p.primary_image.url" :alt="p.name" class="h-full w-full object-contain" />
                                         <span v-else>—</span>
                                     </div>
                                     <div class="min-w-0">
@@ -263,28 +255,11 @@ const inputCls =
                         </tr>
                     </tbody>
                 </table>
-            </div>
+                <template #loading><LoadingMore /></template>
+            </InfiniteScroll>
 
-            <div
-                v-if="products.total"
-                class="flex flex-wrap items-center justify-between gap-2 border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500"
-            >
-                <span>عرض {{ products.from }}–{{ products.to }} من {{ products.total }}</span>
-                <nav v-if="products.links.length > 3" class="flex flex-wrap items-center gap-1" dir="ltr">
-                    <template v-for="(l, i) in products.links" :key="i">
-                        <Link
-                            v-if="l.url"
-                            :href="l.url"
-                            preserve-scroll
-                            :class="[
-                                'min-w-6 rounded px-2 py-0.5 text-center font-semibold',
-                                l.active ? 'bg-c-500 text-white' : 'text-k-700 hover:bg-k-200',
-                            ]"
-                            v-html="l.label"
-                        />
-                        <span v-else class="min-w-6 px-2 py-0.5 text-center text-k-300" v-html="l.label" />
-                    </template>
-                </nav>
+            <div v-if="products.total" class="border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500">
+                عرض {{ products.data.length }} من {{ products.total }}
             </div>
         </div>
     </DashboardLayout>

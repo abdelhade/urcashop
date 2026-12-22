@@ -36,7 +36,7 @@ class InvoiceController extends Controller
         $sum = fn (array $statuses) => round((float) MerchantInvoice::query()->whereIn('status', $statuses)->sum('total'), 2);
 
         return Inertia::render('Admin/Invoices/Index', [
-            'invoices' => $invoices,
+            'invoices' => Inertia::scroll($invoices),
             'filters' => ['status' => $status, 'search' => $search],
             'statusLabels' => MerchantInvoice::STATUS_LABELS,
             'statusCounts' => MerchantInvoice::query()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status'),

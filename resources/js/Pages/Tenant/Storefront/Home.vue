@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, Link } from '@inertiajs/vue3';
+import LoadingMore from '@/Components/LoadingMore.vue';
 import { computed } from 'vue';
 import HomeCarousel from '@/Components/storefront/HomeCarousel.vue';
 import ProductCard, { type CardProduct } from '@/Components/storefront/ProductCard.vue';
@@ -27,7 +28,6 @@ const props = defineProps<{
     }[];
     products: {
         data: CardProduct[];
-        links: { url: string | null; label: string; active: boolean }[];
     };
     sections: { key: string; title: string; products: CardProduct[] }[];
     filters: {
@@ -107,21 +107,14 @@ const badges: Record<string, string> = {
                 <p class="mt-1 text-xs text-k-400">تفقد المتجر لاحقًا أو جرب البحث بكلمة أخرى</p>
             </div>
 
-            <div v-else class="sf-grid grid gap-4 sm:gap-6">
-                <ProductCard v-for="product in products.data" :key="product.id" :product="product" :currency="storeSettings.currency" />
-            </div>
-
-            <nav v-if="products.links.length > 3" class="mt-8 flex flex-wrap items-center justify-center gap-1" dir="ltr">
-                <template v-for="(l, i) in products.links" :key="i">
-                    <Link
-                        v-if="l.url"
-                        :href="l.url"
-                        :class="['min-w-8 rounded-lg px-3 py-1.5 text-center text-xs font-bold', l.active ? 'sf-btn' : 'border border-k-200 bg-surface text-k-700 hover:bg-k-100']"
-                        v-html="l.label"
-                    />
-                    <span v-else class="min-w-8 px-3 py-1.5 text-center text-xs text-k-300" v-html="l.label" />
+            <InfiniteScroll v-else data="products" preserve-url :buffer="600">
+                <div class="sf-grid grid gap-4 sm:gap-6">
+                    <ProductCard v-for="product in products.data" :key="product.id" :product="product" :currency="storeSettings.currency" />
+                </div>
+                <template #loading>
+                    <LoadingMore class="mt-4" />
                 </template>
-            </nav>
+            </InfiniteScroll>
         </template>
     </StorefrontLayout>
 </template>

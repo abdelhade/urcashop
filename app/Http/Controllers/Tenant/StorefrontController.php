@@ -36,7 +36,7 @@ class StorefrontController extends Controller
         $settings = StoreSetting::current();
         $home = $settings->storefront['home'];
 
-        $categories = Category::query()
+        $categories = fn () => Category::query()
             ->where('is_active', true)
             ->withCount(['products' => fn ($q) => $q->where('status', 'active')])
             ->orderBy('sort_order')
@@ -54,11 +54,12 @@ class StorefrontController extends Controller
 
         $filtered = $categorySlug !== '' || $search !== '' || $request->query('page', 1) > 1;
 
+        // Closures: loading the next page of products only re-evaluates `products`.
         return Inertia::render('Tenant/Storefront/Home', [
             'storeSettings' => $settings,
             'categories' => $categories,
-            'products' => $products,
-            'sections' => $filtered ? [] : $this->homeSections($home['sections']),
+            'products' => Inertia::scroll($products),
+            'sections' => fn () => $filtered ? [] : $this->homeSections($home['sections']),
             'filters' => [
                 'category' => $categorySlug,
                 'q' => $search,

@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
                         v-if="selectedImage"
                         :src="selectedImage"
                         :alt="product.name"
-                        class="w-full h-full object-cover"
+                        class="w-full h-full object-contain"
                     />
                     <div
                         v-else
@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
                         class="w-16 h-16 rounded-xl overflow-hidden border-2 flex-shrink-0"
                         :class="selectedImage === img.url ? 'border-c-600' : 'border-transparent'"
                     >
-                        <img :src="img.url" :alt="img.alt_text || product.name" class="w-full h-full object-cover" />
+                        <img :src="img.url" :alt="img.alt_text || product.name" class="w-full h-full object-contain bg-k-100" />
                     </button>
                 </div>
             </div>

@@ -52,7 +52,7 @@ class ProductController extends Controller
             ->withQueryString();
 
         return Inertia::render('Tenant/Dashboard/Products/Index', [
-            'products' => $products,
+            'products' => Inertia::scroll($products),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'search' => $search,

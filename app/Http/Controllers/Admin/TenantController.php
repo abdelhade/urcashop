@@ -51,7 +51,7 @@ class TenantController extends Controller
         $tenants->through(fn (array $row) => ['open_invoices' => (int) ($openByTenant[$row['id']] ?? 0)] + $row);
 
         return Inertia::render('Admin/Tenants/Index', [
-            'tenants' => $tenants,
+            'tenants' => Inertia::scroll($tenants),
             'filters' => ['status' => $status, 'plan' => $plan, 'search' => $search],
             'statusLabels' => Tenant::STATUS_LABELS,
             'plans' => Plan::query()->ordered()->pluck('name', 'key'),
