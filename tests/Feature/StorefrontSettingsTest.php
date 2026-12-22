@@ -202,6 +202,35 @@ class StorefrontSettingsTest extends TestCase
         $this->assertValidationFails($badNumber, 'extras.whatsapp.number');
     }
 
+    public function test_product_page_options_are_saved_and_validated(): void
+    {
+        $payload = $this->payload();
+        $payload['product_page'] = [
+            'thumbs' => 'side', 'gallery_side' => 'end', 'image_ratio' => 'portrait', 'zoom' => 'lightbox',
+            'sticky_gallery' => true, 'show_breadcrumb' => false, 'show_category' => false, 'show_sku' => false,
+            'show_stock' => false, 'show_share' => true, 'show_trust' => true, 'sticky_bar' => true,
+            'enter' => 'rise', 'image_change' => 'slide', 'cart_feedback' => 'fly', 'price_flash' => true,
+        ];
+
+        $this->save($payload);
+
+        $this->assertSame($payload['product_page'], StoreSetting::current()->fresh()->storefront['product_page']);
+
+        foreach ([
+            ['thumbs', 'left'],
+            ['gallery_side', 'top'],
+            ['image_ratio', 'circle'],
+            ['zoom', 'magnify'],
+            ['enter', 'spin'],
+            ['image_change', 'flip'],
+            ['cart_feedback', 'confetti'],
+        ] as [$field, $value]) {
+            $bad = $this->payload();
+            $bad['product_page'][$field] = $value;
+            $this->assertValidationFails($bad, "product_page.{$field}");
+        }
+    }
+
     public function test_carousel_slides_are_uploaded_edited_reordered_and_removed(): void
     {
         Storage::fake('public');
@@ -359,6 +388,7 @@ class StorefrontSettingsTest extends TestCase
             'extras' => $defaults['extras'],
             'home' => $defaults['home'],
             'product' => $defaults['product'],
+            'product_page' => $defaults['product_page'],
         ];
     }
 

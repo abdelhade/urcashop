@@ -1033,6 +1033,126 @@
     }
 }
 
+/* ---------- product page ---------- */
+.sf-pp-enter-fade .sf-pp-item {
+    animation: sf-fade var(--sf-dur) ease backwards;
+    animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+.sf-pp-enter-rise .sf-pp-item {
+    animation: sf-rise var(--sf-dur) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+.sf-pp-enter-zoom .sf-pp-item {
+    animation: sf-zoom var(--sf-dur) cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+.sf-zoom-img {
+    transition: transform 0.25s ease;
+}
+
+@media (hover: hover) {
+    .sf-zoom-hover {
+        cursor: zoom-in;
+    }
+
+    .sf-zoom-hover:hover .sf-zoom-img {
+        transform: scale(2.2);
+    }
+}
+
+.sf-img-fade-enter-active,
+.sf-img-fade-leave-active,
+.sf-img-slide-enter-active,
+.sf-img-slide-leave-active,
+.sf-img-zoom-enter-active,
+.sf-img-zoom-leave-active {
+    transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.sf-img-fade-enter-from,
+.sf-img-fade-leave-to,
+.sf-img-slide-enter-from,
+.sf-img-slide-leave-to,
+.sf-img-zoom-enter-from,
+.sf-img-zoom-leave-to {
+    opacity: 0;
+}
+
+.sf-img-slide-enter-from {
+    transform: translateX(-28px);
+}
+
+.sf-img-slide-leave-to {
+    transform: translateX(28px);
+}
+
+.sf-img-zoom-enter-from {
+    transform: scale(1.1);
+}
+
+.sf-img-zoom-leave-to {
+    transform: scale(0.94);
+}
+
+@keyframes sf-flash {
+    from {
+        background-color: color-mix(in srgb, var(--sf-accent) 40%, transparent);
+        box-shadow: 0 0 0 0.45rem color-mix(in srgb, var(--sf-accent) 40%, transparent);
+    }
+}
+
+.sf-price-flash {
+    border-radius: 0.5rem;
+    animation: sf-flash 1.4s ease;
+}
+
+@keyframes sf-bump {
+    40% {
+        transform: scale(1.3);
+    }
+}
+
+.sf-bump {
+    animation: sf-bump 0.45s ease;
+}
+
+@keyframes sf-pop {
+    40% {
+        transform: scale(1.07);
+    }
+}
+
+.sf-pop {
+    animation: sf-pop 0.45s ease;
+}
+
+.sf-stickybar-enter-active,
+.sf-stickybar-leave-active {
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.sf-stickybar-enter-from,
+.sf-stickybar-leave-to {
+    transform: translateY(100%);
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sf-pp-item,
+    .sf-price-flash,
+    .sf-bump,
+    .sf-pop {
+        animation: none !important;
+    }
+
+    .sf-zoom-img {
+        transition: none !important;
+    }
+}
+
 /* ---------- footer ---------- */
 .sf-root.sf-footer-dark .sf-footer {
     background: #141213;

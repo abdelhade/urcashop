@@ -66,6 +66,16 @@ final class StorefrontConfig
 
     public const CARD_STYLES = ['border' => 'بحدود', 'shadow' => 'بظل', 'flat' => 'مسطحة'];
 
+    public const THUMBS = ['below' => 'أسفل الصورة', 'side' => 'بجانب الصورة', 'none' => 'بدون'];
+
+    public const GALLERY_SIDES = ['start' => 'بداية السطر (يمين)', 'end' => 'نهاية السطر (يسار)'];
+
+    public const ZOOMS = ['none' => 'بدون', 'hover' => 'تكبير عند تمرير الماوس', 'lightbox' => 'فتح بالحجم الكامل'];
+
+    public const IMAGE_CHANGES = ['none' => 'بدون', 'fade' => 'ظهور تدريجي', 'slide' => 'انزلاق', 'zoom' => 'تكبير'];
+
+    public const CART_FEEDBACKS = ['none' => 'بدون', 'pop' => 'نبضة على الزر والسلة', 'fly' => 'الصورة تطير إلى السلة'];
+
     /** Seconds each carousel slide stays on screen. */
     public const CAROUSEL_INTERVALS = [3, 5, 8, 12];
 
@@ -162,6 +172,24 @@ final class StorefrontConfig
                     'on_sale' => $section(false),
                 ],
                 'all_products' => ['enabled' => true, 'per_page' => 12],
+            ],
+            'product_page' => [
+                'thumbs' => 'below',
+                'gallery_side' => 'start',
+                'image_ratio' => 'square',
+                'zoom' => 'none',
+                'sticky_gallery' => false,
+                'show_breadcrumb' => true,
+                'show_category' => true,
+                'show_sku' => true,
+                'show_stock' => true,
+                'show_share' => false,
+                'show_trust' => false,
+                'sticky_bar' => false,
+                'enter' => 'none',
+                'image_change' => 'none',
+                'cart_feedback' => 'none',
+                'price_flash' => false,
             ],
             'product' => [
                 'recommended' => $section(true),

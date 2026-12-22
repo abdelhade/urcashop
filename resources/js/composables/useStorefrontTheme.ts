@@ -83,6 +83,25 @@ export interface ExtrasConfig {
     scroll_top: boolean;
 }
 
+export interface ProductPageConfig {
+    thumbs: 'below' | 'side' | 'none';
+    gallery_side: 'start' | 'end';
+    image_ratio: ImageRatio;
+    zoom: 'none' | 'hover' | 'lightbox';
+    sticky_gallery: boolean;
+    show_breadcrumb: boolean;
+    show_category: boolean;
+    show_sku: boolean;
+    show_stock: boolean;
+    show_share: boolean;
+    show_trust: boolean;
+    sticky_bar: boolean;
+    enter: RevealKey;
+    image_change: 'none' | 'fade' | 'slide' | 'zoom';
+    cart_feedback: 'none' | 'pop' | 'fly';
+    price_flash: boolean;
+}
+
 export interface CarouselSlide {
     id: string;
     image: string;
@@ -114,6 +133,7 @@ export interface StorefrontConfig {
     cards: CardsConfig;
     footer: FooterConfig;
     extras: ExtrasConfig;
+    product_page: ProductPageConfig;
     home: {
         announcement: string;
         carousel: CarouselConfig;
@@ -469,6 +489,7 @@ interface PresetFx {
     layout?: Partial<LayoutConfig>;
     cards?: Partial<CardsConfig>;
     footer?: Partial<FooterConfig>;
+    product_page?: Partial<ProductPageConfig>;
 }
 
 /** Motion, layout, card and footer choices per preset (anything not listed stays at its default). */
@@ -478,37 +499,44 @@ const PRESET_FX: Record<string, PresetFx> = {
         layout: { section_title: 'center', hero_align: 'center', width: 'wide', columns: 3 },
         cards: { image_ratio: 'portrait', style: 'flat' },
         footer: { style: 'dark' },
+        product_page: { thumbs: 'side', image_ratio: 'portrait', zoom: 'hover', sticky_gallery: true, enter: 'fade', image_change: 'fade', show_share: true },
     },
     tech: {
         motion: { reveal: 'rise', card_hover: 'glow', button_hover: 'glow', hero: 'shift' },
         cards: { style: 'shadow' },
         footer: { style: 'dark' },
+        product_page: { zoom: 'lightbox', enter: 'rise', image_change: 'slide', cart_feedback: 'fly', show_trust: true, sticky_bar: true, price_flash: true },
     },
     food: {
         motion: { reveal: 'rise', card_hover: 'lift', button_hover: 'grow' },
         layout: { section_title: 'underline', hero_height: 'tall' },
         cards: { image_ratio: 'landscape', style: 'shadow' },
         footer: { style: 'primary' },
+        product_page: { image_ratio: 'landscape', enter: 'rise', cart_feedback: 'pop', show_trust: true, sticky_bar: true },
     },
     gifts: {
         motion: { reveal: 'zoom', speed: 'slow', card_hover: 'lift', button_hover: 'grow' },
         layout: { section_title: 'center', hero_align: 'center', columns: 3 },
         cards: { style: 'shadow' },
+        product_page: { enter: 'zoom', image_change: 'zoom', cart_feedback: 'fly', show_share: true },
     },
     home: {
         motion: { reveal: 'fade', card_hover: 'zoom' },
         layout: { section_title: 'plain', width: 'wide', columns: 3 },
         cards: { image_ratio: 'landscape', style: 'flat' },
+        product_page: { thumbs: 'side', image_ratio: 'landscape', zoom: 'lightbox', enter: 'fade', image_change: 'fade' },
     },
     beauty: {
         motion: { reveal: 'rise', card_hover: 'lift', button_hover: 'lift' },
         layout: { section_title: 'center', hero_align: 'center' },
         cards: { image_ratio: 'portrait', style: 'shadow' },
+        product_page: { image_ratio: 'portrait', zoom: 'hover', enter: 'rise', image_change: 'fade', cart_feedback: 'pop', show_trust: true },
     },
     street: {
         motion: { speed: 'fast', card_hover: 'lift', button_hover: 'grow' },
         layout: { hero_height: 'tall', columns: 5 },
         footer: { style: 'dark' },
+        product_page: { enter: 'rise', image_change: 'slide', cart_feedback: 'pop', sticky_bar: true },
     },
 };
 
@@ -517,6 +545,24 @@ export const FX_DEFAULTS = {
     layout: { width: 'normal', columns: 4, hero_height: 'normal', hero_align: 'start', section_title: 'bar' } as LayoutConfig,
     cards: { image_ratio: 'square', style: 'border', show_category: true, show_badges: true, show_compare_price: true } as CardsConfig,
     footer: { style: 'surface', show_contact: true } as Pick<FooterConfig, 'style' | 'show_contact'>,
+    product_page: {
+        thumbs: 'below',
+        gallery_side: 'start',
+        image_ratio: 'square',
+        zoom: 'none',
+        sticky_gallery: false,
+        show_breadcrumb: true,
+        show_category: true,
+        show_sku: true,
+        show_stock: true,
+        show_share: false,
+        show_trust: false,
+        sticky_bar: false,
+        enter: 'none',
+        image_change: 'none',
+        cart_feedback: 'none',
+        price_flash: false,
+    } as ProductPageConfig,
 };
 
 /** Applies a preset onto a config; texts, images and the product grid size are left alone. */
@@ -533,6 +579,7 @@ export function applyPreset(config: StorefrontConfig, preset: Preset): Storefron
     next.layout = { ...FX_DEFAULTS.layout, ...fx.layout };
     next.cards = { ...FX_DEFAULTS.cards, ...fx.cards };
     next.footer = { ...next.footer, ...FX_DEFAULTS.footer, ...fx.footer };
+    next.product_page = { ...FX_DEFAULTS.product_page, ...fx.product_page };
     next.home.hero.enabled = preset.home.hero;
     next.home.categories.enabled = preset.home.categories;
 

@@ -52,6 +52,11 @@ const props = defineProps<{
         imageRatios: Record<string, string>;
         cardStyles: Record<string, string>;
         footerStyles: Record<string, string>;
+        thumbs: Record<string, string>;
+        gallerySides: Record<string, string>;
+        zooms: Record<string, string>;
+        imageChanges: Record<string, string>;
+        cartFeedbacks: Record<string, string>;
         carouselIntervals: number[];
         maxSlides: number;
     };
@@ -78,6 +83,7 @@ const form = useForm({
     extras: clone(props.settings.storefront.extras),
     home: clone(props.settings.storefront.home),
     product: clone(props.settings.storefront.product),
+    product_page: clone(props.settings.storefront.product_page),
 });
 
 const err = (key: string) => (form.errors as Record<string, string | undefined>)[key];
@@ -90,7 +96,7 @@ const tabDefs: { key: string; label: string; matchers: ErrorMatcher[] }[] = [
     { key: 'brand', label: 'الهيدر والصور', matchers: ['header', 'home.hero.overlay'] },
     { key: 'extras', label: 'الفوتر والإضافات', matchers: ['footer', 'extras'] },
     { key: 'home', label: 'الصفحة الرئيسية', matchers: ['home'] },
-    { key: 'product', label: 'صفحة المنتج', matchers: ['product'] },
+    { key: 'product', label: 'صفحة المنتج', matchers: ['product', 'product_page'] },
 ];
 const tab = ref('look');
 const tabs = computed<TabItem[]>(() => tabDefs.map((t) => ({ key: t.key, label: t.label, errors: countErrors(form.errors, t.matchers) })));
@@ -128,6 +134,7 @@ function applyPresetToForm(preset: Preset) {
     form.home.categories.enabled = next.home.categories.enabled;
     form.home.sections = next.home.sections;
     form.product = next.product;
+    form.product_page = next.product_page;
 
     previewMode.value = next.color_mode === 'dark' ? 'dark' : 'light';
     presetsOpen.value = false;
@@ -266,7 +273,20 @@ const config = computed<StorefrontConfig>(() => ({
     extras: form.extras,
     home: form.home,
     product: form.product,
+    product_page: form.product_page,
 }));
+
+const ppToggles: { key: 'show_breadcrumb' | 'show_category' | 'show_sku' | 'show_stock' | 'show_share' | 'show_trust' | 'sticky_gallery' | 'sticky_bar' | 'price_flash'; label: string; hint?: string }[] = [
+    { key: 'show_breadcrumb', label: 'مسار التنقل أعلى الصفحة' },
+    { key: 'show_category', label: 'اسم التصنيف فوق العنوان' },
+    { key: 'show_stock', label: 'حالة المخزون' },
+    { key: 'show_sku', label: 'رمز المنتج (SKU)' },
+    { key: 'show_share', label: 'أزرار المشاركة (واتساب ونسخ الرابط)' },
+    { key: 'show_trust', label: 'شارات الثقة (شحن، دفع آمن، استبدال)' },
+    { key: 'sticky_gallery', label: 'تثبيت الصور أثناء قراءة التفاصيل', hint: 'على الشاشات الكبيرة' },
+    { key: 'sticky_bar', label: 'شريط «إضافة إلى السلة» ثابت أسفل الشاشة', hint: 'على الجوال، يظهر بعد تجاوز الزر' },
+    { key: 'price_flash', label: 'وميض السعر عند تغيّره لحظيًا' },
+];
 
 const previewMode = ref<'light' | 'dark'>(form.color_mode === 'dark' ? 'dark' : 'light');
 watch(
@@ -832,7 +852,62 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                     </template>
 
                     <template #product>
-                        <div class="space-y-2.5">
+                        <div class="space-y-5">
+                            <div class="space-y-4">
+                                <div :class="groupTitleCls">معرض الصور</div>
+                                <div class="grid gap-5 sm:grid-cols-2">
+                                    <div>
+                                        <div :class="labelCls">مكان الصور المصغرة</div>
+                                        <OptionPills v-model="form.product_page.thumbs" :options="options.thumbs" name="pp_thumbs" />
+                                    </div>
+                                    <div>
+                                        <div :class="labelCls">موضع المعرض</div>
+                                        <OptionPills v-model="form.product_page.gallery_side" :options="options.gallerySides" name="pp_side" />
+                                    </div>
+                                    <div>
+                                        <div :class="labelCls">شكل الصورة الرئيسية</div>
+                                        <OptionPills v-model="form.product_page.image_ratio" :options="options.imageRatios" name="pp_ratio" />
+                                    </div>
+                                    <div>
+                                        <div :class="labelCls">التكبير</div>
+                                        <OptionPills v-model="form.product_page.zoom" :options="options.zooms" name="pp_zoom" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4 border-t border-k-200 pt-4">
+                                <div :class="groupTitleCls">الحركة في صفحة المنتج</div>
+                                <div class="grid gap-5 sm:grid-cols-2">
+                                    <div>
+                                        <div :class="labelCls">ظهور عناصر الصفحة</div>
+                                        <OptionPills v-model="form.product_page.enter" :options="options.reveals" name="pp_enter" />
+                                    </div>
+                                    <div>
+                                        <div :class="labelCls">تبديل الصورة الرئيسية</div>
+                                        <OptionPills v-model="form.product_page.image_change" :options="options.imageChanges" name="pp_change" />
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <div :class="labelCls">عند الإضافة إلى السلة</div>
+                                        <OptionPills v-model="form.product_page.cart_feedback" :options="options.cartFeedbacks" name="pp_cart" />
+                                    </div>
+                                </div>
+                                <p class="text-[13px] text-k-400">تتوقف الحركات تلقائيًا لمن فعّل «تقليل الحركة» في جهازه.</p>
+                            </div>
+
+                            <div class="space-y-2.5 border-t border-k-200 pt-4">
+                                <div :class="groupTitleCls">العناصر والخيارات</div>
+                                <label v-for="t in ppToggles" :key="t.key" :class="rowCls">
+                                    <span>
+                                        <span class="block text-xs font-extrabold text-k-900">{{ t.label }}</span>
+                                        <span v-if="t.hint" class="block text-[13px] text-k-500">{{ t.hint }}</span>
+                                    </span>
+                                    <input v-model="form.product_page[t.key]" type="checkbox" :class="checkCls" />
+                                </label>
+                                <p v-if="err('product_page')" :class="errCls">{{ err('product_page') }}</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 space-y-2.5 border-t border-k-200 pt-4">
                             <div :class="groupTitleCls">الأقسام أسفل صفحة المنتج</div>
                             <div v-for="s in productSections" :key="s.key" :class="rowCls">
                                 <label class="flex flex-1 cursor-pointer items-center gap-3">

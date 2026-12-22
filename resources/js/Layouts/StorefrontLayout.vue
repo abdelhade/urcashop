@@ -165,6 +165,7 @@ onBeforeUnmount(() => {
 
                     <Link
                         href="/cart"
+                        data-sf-cart
                         class="sf-btn relative flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm"
                     >
                         السلة
