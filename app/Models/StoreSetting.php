@@ -69,8 +69,10 @@ class StoreSetting extends Model
     protected function storefront(): Attribute
     {
         return Attribute::make(
-            get: function (?string $value) {
-                $decoded = $value ? json_decode($value, true) : null;
+            // Serialization of an $appends accessor calls this with a null $value, so read the raw column instead.
+            get: function (?string $value, array $attributes) {
+                $raw = $attributes['storefront'] ?? $value;
+                $decoded = is_string($raw) ? json_decode($raw, true) : null;
 
                 return StorefrontConfig::merge(is_array($decoded) ? $decoded : null);
             },

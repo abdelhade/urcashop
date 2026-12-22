@@ -48,7 +48,12 @@ class StorefrontSettingsTest extends TestCase
         $this->assertFalse($fresh->storefront['home']['hero']['enabled']);
         $this->assertSame('', $fresh->storefront['home']['hero']['title']);
         $this->assertArrayNotHasKey('rogue', $fresh->storefront);
-        $this->assertArrayHasKey('storefront', $fresh->toArray());
+
+        // What the browser receives (Inertia serializes the model) must carry the saved values, not the defaults.
+        $serialized = $fresh->toArray()['storefront'];
+        $this->assertSame('glass', $serialized['theme']);
+        $this->assertFalse($serialized['home']['hero']['enabled']);
+        $this->assertSame('glass', json_decode($fresh->toJson(), true)['storefront']['theme']);
     }
 
     public function test_settings_page_saves_a_validated_and_normalized_tree(): void
