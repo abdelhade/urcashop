@@ -30,9 +30,10 @@ const props = defineProps<{
 
 const search = ref(props.filters.search);
 const method = ref(props.filters.payment_method);
+const status = ref(props.filters.status);
 
-function apply(status = props.filters.status) {
-    router.get('/dashboard/orders', { status: status || undefined, payment_method: method.value || undefined, search: search.value || undefined }, { preserveState: true });
+function apply() {
+    router.get('/dashboard/orders', { status: status.value || undefined, payment_method: method.value || undefined, search: search.value || undefined }, { preserveState: true });
 }
 
 const updating = ref<number | null>(null);
@@ -87,31 +88,16 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
             </div>
             <form class="flex flex-wrap items-center gap-1.5" @submit.prevent="apply()">
                 <input v-model="search" type="search" placeholder="رقم الطلب، الاسم أو الهاتف…" :class="[inputCls, 'w-52']" />
+                <select v-model="status" :class="inputCls" @change="apply()">
+                    <option value="">كل الحالات ({{ total }})</option>
+                    <option v-for="(label, key) in statusLabels" :key="key" :value="key">{{ label }} ({{ statusCounts[key] ?? 0 }})</option>
+                </select>
                 <select v-model="method" :class="inputCls" @change="apply()">
                     <option value="">كل طرق الدفع</option>
                     <option v-for="(label, key) in methodLabels" :key="key" :value="key">{{ label }}</option>
                 </select>
                 <button type="submit" class="rounded-md bg-kd-800 px-3 py-1 text-xs font-bold text-white hover:bg-kd-900">بحث</button>
             </form>
-        </div>
-
-        <div class="flex flex-wrap gap-1.5">
-            <button
-                type="button"
-                :class="['rounded-full px-3 py-1 text-[14px] font-bold', !filters.status ? 'bg-c-500 text-white' : 'bg-surface text-k-600 hover:bg-k-200']"
-                @click="apply('')"
-            >
-                الكل <span class="opacity-70">{{ total }}</span>
-            </button>
-            <button
-                v-for="(label, key) in statusLabels"
-                :key="key"
-                type="button"
-                :class="['rounded-full px-3 py-1 text-[14px] font-bold', filters.status === key ? 'bg-c-500 text-white' : 'bg-surface text-k-600 hover:bg-k-200']"
-                @click="apply(String(key))"
-            >
-                {{ label }} <span class="opacity-70">{{ statusCounts[key] ?? 0 }}</span>
-            </button>
         </div>
 
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-k-200 bg-surface">
