@@ -110,6 +110,49 @@ class OrderManualEditTest extends TestCase
         $this->assertDatabaseHas('stock_reservations', ['order_id' => $order->id, 'status' => 'released']);
     }
 
+    public function test_advance_moves_one_step_forward_and_never_into_refund(): void
+    {
+        $order = $this->placeOrder(1);
+        $workflow = app(OrderWorkflow::class);
+
+        foreach ([Order::STATUS_CONFIRMED, Order::STATUS_PROCESSING, Order::STATUS_SHIPPED, Order::STATUS_DELIVERED] as $expected) {
+            $workflow->advance($order->fresh());
+            $this->assertSame($expected, $order->fresh()->status);
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $workflow->advance($order->fresh());
+    }
+
+    public function test_invoicing_is_recorded_once_and_rejected_for_cancelled_orders(): void
+    {
+        $order = $this->placeOrder(1);
+        $workflow = app(OrderWorkflow::class);
+
+        $this->assertTrue($workflow->markInvoiced($order));
+        $invoicedAt = $order->fresh()->invoiced_at;
+        $this->assertNotNull($invoicedAt);
+        $this->assertFalse($workflow->markInvoiced($order));
+        $this->assertEquals($invoicedAt, $order->fresh()->invoiced_at);
+
+        $cancelled = $this->placeOrder(1);
+        $workflow->transition($cancelled, Order::STATUS_CANCELLED);
+        $this->expectException(InvalidArgumentException::class);
+        $workflow->markInvoiced($cancelled);
+    }
+
+    public function test_receiving_delivers_the_order_and_collects_cod_payment(): void
+    {
+        $order = $this->placeOrder(2);
+        app(OrderWorkflow::class)->markReceived($order);
+
+        $fresh = $order->fresh();
+        $this->assertSame(Order::STATUS_DELIVERED, $fresh->status);
+        $this->assertSame('paid', $fresh->payment_status);
+        $this->assertNotNull($fresh->paid_at);
+        $this->assertDatabaseHas('stock_reservations', ['order_id' => $order->id, 'status' => 'committed']);
+    }
+
     private function placeOrder(int $quantity): Order
     {
         $cart = Cart::create(['token' => (string) Str::uuid()]);

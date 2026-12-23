@@ -29,6 +29,75 @@ class OrderWorkflow
         return in_array($to, self::TRANSITIONS[$order->status] ?? [], true);
     }
 
+    /** The forward step of the happy path; cancelling and refunding are never "next". */
+    public static function nextStatus(string $status): ?string
+    {
+        foreach (self::TRANSITIONS[$status] ?? [] as $to) {
+            if (! in_array($to, [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED], true)) {
+                return $to;
+            }
+        }
+
+        return null;
+    }
+
+    public function advance(Order $order, ?int $userId = null): Order
+    {
+        $to = self::nextStatus($order->status);
+
+        if (! $to) {
+            throw new InvalidArgumentException("لا توجد حالة تالية للطلب {$order->number} ({$order->statusLabel()}).");
+        }
+
+        return $this->transition($order, $to, $userId);
+    }
+
+    /** @return bool false when the order was already invoiced */
+    public function markInvoiced(Order $order, ?int $userId = null): bool
+    {
+        return DB::transaction(function () use ($order, $userId) {
+            /** @var Order $locked */
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($locked->invoiced_at) {
+                return false;
+            }
+
+            if ($locked->status === Order::STATUS_CANCELLED) {
+                throw new InvalidArgumentException("لا يمكن فوترة الطلب الملغي {$locked->number}.");
+            }
+
+            $locked->update(['invoiced_at' => now()]);
+            $this->record($locked, null, $locked->status, $userId, 'تمت فوترة الطلب');
+
+            return true;
+        });
+    }
+
+    /** Customer received the order: mark it delivered and, for COD, collect the payment. */
+    public function markReceived(Order $order, ?int $userId = null): Order
+    {
+        return DB::transaction(function () use ($order, $userId) {
+            /** @var Order $locked */
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if (in_array($locked->status, [Order::STATUS_CANCELLED, Order::STATUS_REFUNDED], true)) {
+                throw new InvalidArgumentException("لا يمكن استلام الطلب {$locked->number} وهو \"{$locked->statusLabel()}\".");
+            }
+
+            if ($locked->status !== Order::STATUS_DELIVERED) {
+                $locked = $this->transition($locked, Order::STATUS_DELIVERED, $userId, 'تم الاستلام', manual: true);
+            }
+
+            if ($locked->payment_method === 'cod' && $locked->payment_status !== 'paid') {
+                $locked->update(['payment_status' => 'paid', 'paid_at' => now()]);
+                $this->record($locked, null, $locked->status, $userId, 'تم تحصيل مبلغ الدفع عند الاستلام');
+            }
+
+            return $locked;
+        });
+    }
+
     /**
      * @param  bool  $manual  Staff action from the dashboard: any status may be set (except the current one).
      *                        Automated flows (payments, expiry) keep the strict state machine.

@@ -17,6 +17,13 @@ use InvalidArgumentException;
 
 class OrderController extends Controller
 {
+    public const BULK_ACTIONS = [
+        'status' => 'تغيير الحالة',
+        'next' => 'انتقال للتالي',
+        'invoice' => 'فوترة',
+        'receive' => 'استلام',
+    ];
+
     public function index(Request $request): InertiaResponse
     {
         $status = (string) $request->query('status', '');
@@ -43,6 +50,8 @@ class OrderController extends Controller
                 'status' => $o->status,
                 'status_label' => $o->statusLabel(),
                 'next_statuses' => OrderWorkflow::TRANSITIONS[$o->status] ?? [],
+                'next_status' => OrderWorkflow::nextStatus($o->status),
+                'invoiced_at' => $o->invoiced_at?->toIso8601String(),
                 'payment_method' => $o->payment_method,
                 'payment_status' => $o->payment_status,
                 'customer_name' => $o->customer_name,
@@ -78,6 +87,50 @@ class OrderController extends Controller
         }
 
         return back()->with('success', "تم تغيير حالة الطلب {$order->number} إلى \"".Order::STATUS_LABELS[$data['status']].'".');
+    }
+
+    /** Applies one action to each selected order independently; failures are reported, not rolled back. */
+    public function bulk(Request $request, OrderWorkflow $workflow): RedirectResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', Rule::in(array_keys(self::BULK_ACTIONS))],
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['integer'],
+            'status' => ['required_if:action,status', 'nullable', 'string', Rule::in(array_keys(Order::STATUS_LABELS))],
+        ]);
+
+        $userId = $request->user()?->id;
+        $done = 0;
+        $skipped = 0;
+        $errors = [];
+
+        foreach (Order::query()->whereIn('id', $data['ids'])->orderBy('id')->get() as $order) {
+            try {
+                $changed = match ($data['action']) {
+                    'status' => $order->status === $data['status']
+                        ? false
+                        : (bool) $workflow->transition($order, $data['status'], $userId, null, manual: true),
+                    'next' => (bool) $workflow->advance($order, $userId),
+                    'invoice' => $workflow->markInvoiced($order, $userId),
+                    'receive' => (bool) $workflow->markReceived($order, $userId),
+                };
+                $changed ? $done++ : $skipped++;
+            } catch (InvalidArgumentException|InsufficientStockException $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
+
+        $label = self::BULK_ACTIONS[$data['action']];
+        $summary = "{$label}: تم تنفيذ {$done} طلب".($skipped ? "، وتخطي {$skipped} بدون تغيير" : '').'.';
+
+        if ($errors) {
+            $shown = array_slice($errors, 0, 3);
+            $more = count($errors) > 3 ? ' (+'.(count($errors) - 3).' أخرى)' : '';
+
+            return back()->with($done ? 'success' : 'error', $summary.' تعذّر '.count($errors).' طلب: '.implode(' ', $shown).$more);
+        }
+
+        return back()->with('success', $summary);
     }
 
     /** Full edit from the order page: any status, customer data, payment state, totals and line items. */

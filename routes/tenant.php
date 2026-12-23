@@ -96,6 +96,7 @@ Route::middleware($tenantMiddleware)->group(function () {
             Route::post('/integrations/{program}/sync', [IntegrationController::class, 'sync'])->whereIn('program', array_keys(IntegrationController::PROGRAMS))->middleware('throttle:10,1')->name('tenant.integrations.sync');
 
             Route::get('/orders', [OrderController::class, 'index'])->name('tenant.orders.index');
+            Route::post('/orders/bulk', [OrderController::class, 'bulk'])->name('tenant.orders.bulk');
             Route::get('/orders/{order}', [OrderController::class, 'show'])->name('tenant.orders.admin.show');
             Route::put('/orders/{order}', [OrderController::class, 'update'])->name('tenant.orders.update');
             Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('tenant.orders.status.update');
