@@ -32,7 +32,7 @@ class UrcaClient
             throw new IntegrationException('رابط يوركا غير صالح.');
         }
 
-        return strtolower($parts['scheme'] ?? 'https').'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+        return strtolower($parts['scheme'] ?? 'https').'://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     /**
