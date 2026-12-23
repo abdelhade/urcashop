@@ -36,7 +36,7 @@ final class StorefrontConfig
 
     public const DENSITIES = ['compact' => 'مضغوط', 'comfortable' => 'مريح', 'spacious' => 'واسع'];
 
-    public const BUTTON_STYLES = ['solid' => 'مليء', 'outline' => 'حدود فقط', 'gradient' => 'متدرّج', 'soft' => 'هادئ'];
+    public const BUTTON_STYLES = ['solid' => 'مليء', 'outline' => 'حدود فقط', 'soft' => 'هادئ'];
 
     public const BUTTON_SHAPES = ['theme' => 'حسب الثيم', 'square' => 'حادة', 'rounded' => 'مستديرة', 'pill' => 'كبسولة'];
 
@@ -50,7 +50,7 @@ final class StorefrontConfig
 
     public const BUTTON_HOVERS = ['none' => 'بدون', 'lift' => 'رفع', 'grow' => 'تكبير', 'glow' => 'توهج'];
 
-    public const HERO_MOTIONS = ['none' => 'بدون', 'zoom' => 'تقريب بطيء للصورة', 'shift' => 'تدرّج متحرك'];
+    public const HERO_MOTIONS = ['none' => 'بدون', 'zoom' => 'تقريب بطيء للصورة'];
 
     public const WIDTHS = ['narrow' => 'ضيق', 'normal' => 'عادي', 'wide' => 'عريض'];
 
@@ -207,7 +207,17 @@ final class StorefrontConfig
      */
     public static function merge(?array $stored): array
     {
-        return self::overlay(self::defaults(), $stored ?? []);
+        $merged = self::overlay(self::defaults(), $stored ?? []);
+
+        // Gradient options were removed; map values saved before that onto their flat equivalents.
+        if (($merged['design']['button_style'] ?? null) === 'gradient') {
+            $merged['design']['button_style'] = 'solid';
+        }
+        if (($merged['motion']['hero'] ?? null) === 'shift') {
+            $merged['motion']['hero'] = 'none';
+        }
+
+        return $merged;
     }
 
     /**

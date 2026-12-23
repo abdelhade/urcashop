@@ -244,7 +244,7 @@
 }
 
 .sf-theme-radius .sf-hero {
-    background: linear-gradient(135deg, var(--sf-primary), color-mix(in srgb, var(--sf-primary) 35%, #231f20));
+    background: var(--sf-primary);
     color: var(--sf-on-primary);
     box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--sf-primary) 70%, transparent);
 }
@@ -328,11 +328,6 @@
     --radius-2xl: 1.5rem;
     --radius-3xl: 2rem;
 
-    background-image:
-        radial-gradient(46rem 32rem at 8% -8%, color-mix(in srgb, var(--sf-primary) 32%, transparent), transparent 70%),
-        radial-gradient(40rem 30rem at 96% 6%, color-mix(in srgb, var(--sf-accent) 26%, transparent), transparent 70%),
-        radial-gradient(44rem 34rem at 50% 108%, color-mix(in srgb, var(--sf-primary) 20%, transparent), transparent 70%);
-    background-attachment: fixed;
 }
 
 .sf-theme-glass .bg-surface {
@@ -350,11 +345,7 @@
 }
 
 .sf-theme-glass .sf-hero {
-    background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--sf-primary) 78%, transparent),
-        color-mix(in srgb, var(--sf-accent) 62%, transparent)
-    );
+    background: color-mix(in srgb, var(--sf-primary) 78%, transparent);
     color: var(--sf-on-primary);
     border: 1px solid rgb(255 255 255 / 0.35);
     -webkit-backdrop-filter: blur(14px);
@@ -363,7 +354,6 @@
 }
 
 .sf-theme-glass .sf-btn {
-    background-image: linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent);
     box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.4);
 }
 
@@ -453,7 +443,7 @@
 }
 
 .sf-theme-neo .sf-hero {
-    background: linear-gradient(145deg, color-mix(in srgb, var(--sf-primary) 88%, #ffffff), color-mix(in srgb, var(--sf-primary) 82%, #000000));
+    background: var(--sf-primary);
     color: var(--sf-on-primary);
     box-shadow: 10px 10px 22px var(--sf-neo-lo), -10px -10px 22px var(--sf-neo-hi);
 }
@@ -537,8 +527,6 @@
 
 .sf-theme-retro .sf-hero {
     background-color: var(--sf-primary);
-    background-image: radial-gradient(rgb(0 0 0 / 0.14) 1.5px, transparent 1.6px);
-    background-size: 14px 14px;
     color: var(--sf-on-primary);
     border: 3px solid var(--color-k-800);
     box-shadow: 6px 6px 0 0 var(--color-k-800);
@@ -619,7 +607,7 @@
 }
 
 .sf-theme-luxe .sf-hero {
-    background: linear-gradient(135deg, #0b0a08, #241d0b);
+    background: #0b0a08;
     color: #f6e9c8;
     border: 1px solid color-mix(in srgb, var(--sf-primary) 75%, transparent);
     box-shadow: inset 0 0 0 5px #0b0a08, inset 0 0 0 6px color-mix(in srgb, var(--sf-primary) 55%, transparent);
@@ -640,11 +628,6 @@
     background: var(--sf-primary);
     color: var(--sf-on-primary);
     opacity: 1;
-}
-
-.sf-root.sf-btnstyle-gradient .sf-btn {
-    background: linear-gradient(135deg, var(--sf-primary), color-mix(in srgb, var(--sf-primary) 55%, var(--sf-accent)));
-    color: var(--sf-on-primary);
 }
 
 .sf-root.sf-btnstyle-soft .sf-btn {
@@ -697,7 +680,8 @@
 }
 
 .sf-root .sf-hero.sf-hero-image {
-    background: linear-gradient(rgb(0 0 0 / var(--sf-overlay, 0.5)), rgb(0 0 0 / var(--sf-overlay, 0.5))), var(--sf-hero-image) center / cover no-repeat;
+    background: var(--sf-hero-image) center / cover no-repeat;
+    box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / var(--sf-overlay, 0.5));
     color: #ffffff;
     min-height: 14rem;
     display: flex;
@@ -983,12 +967,6 @@
     }
 }
 
-@keyframes sf-shift {
-    50% {
-        background-position: 100% 50%;
-    }
-}
-
 .sf-root.sf-heromotion-zoom .sf-hero.sf-hero-image {
     position: relative;
     overflow: hidden;
@@ -1001,15 +979,9 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(rgb(0 0 0 / var(--sf-overlay, 0.5)), rgb(0 0 0 / var(--sf-overlay, 0.5))), var(--sf-hero-image) center / cover no-repeat;
+    background: var(--sf-hero-image) center / cover no-repeat;
+    box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / var(--sf-overlay, 0.5));
     animation: sf-kenburns 18s ease-in-out infinite alternate;
-}
-
-.sf-root.sf-heromotion-shift .sf-hero:not(.sf-hero-image) {
-    background: linear-gradient(120deg, var(--sf-primary), color-mix(in srgb, var(--sf-accent) 75%, var(--sf-primary)), var(--sf-primary));
-    background-size: 220% 220%;
-    color: var(--sf-on-primary);
-    animation: sf-shift 9s ease-in-out infinite;
 }
 
 /* The dashboard preview has no scroll observer, so it shows everything right away. */
@@ -1242,5 +1214,5 @@
 .sf-carousel-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.65), rgb(0 0 0 / 0.05) 70%);
+    background: rgb(0 0 0 / 0.3);
 }

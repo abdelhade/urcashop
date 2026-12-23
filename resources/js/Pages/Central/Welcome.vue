@@ -185,7 +185,7 @@ const errCls = 'mt-1.5 text-sm text-m-600';
     <Head title="UrcaShop — ابنِ متجرك" />
     <ThemeToggle floating />
 
-    <div class="flex min-h-screen flex-col bg-gradient-to-b from-k-50 via-k-50 to-c-100 text-k-900">
+    <div class="flex min-h-screen flex-col bg-k-50 text-k-900">
         <header class="flex items-center gap-3 py-5 pe-6 ps-16">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-c-500 text-lg font-extrabold text-white">U</div>
             <span class="text-xl font-extrabold tracking-tight">URCA</span>

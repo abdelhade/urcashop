@@ -108,7 +108,7 @@ class StorefrontSettingsTest extends TestCase
     public function test_design_header_and_new_themes_are_saved_and_validated(): void
     {
         $payload = $this->payload(['theme' => 'luxe']);
-        $payload['design'] = ['font' => 'amiri', 'font_size' => 'lg', 'radius' => 'xl', 'density' => 'compact', 'button_style' => 'gradient', 'button_shape' => 'pill'];
+        $payload['design'] = ['font' => 'amiri', 'font_size' => 'lg', 'radius' => 'xl', 'density' => 'compact', 'button_style' => 'soft', 'button_shape' => 'pill'];
         $payload['header'] = ['sticky' => false, 'style' => 'primary', 'show_name' => false, 'show_tagline' => false, 'show_search' => false];
         $payload['home']['hero']['overlay'] = false;
 

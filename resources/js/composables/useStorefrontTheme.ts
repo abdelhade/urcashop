@@ -4,7 +4,7 @@ export type FontKey = 'cairo' | 'tajawal' | 'almarai' | 'ibm_plex' | 'changa' | 
 export type FontSize = 'sm' | 'md' | 'lg';
 export type RadiusKey = 'theme' | 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type Density = 'compact' | 'comfortable' | 'spacious';
-export type ButtonStyle = 'solid' | 'outline' | 'gradient' | 'soft';
+export type ButtonStyle = 'solid' | 'outline' | 'soft';
 export type ButtonShape = 'theme' | 'square' | 'rounded' | 'pill';
 export type HeaderStyle = 'surface' | 'transparent' | 'primary';
 
@@ -40,7 +40,7 @@ export type RevealKey = 'none' | 'fade' | 'rise' | 'zoom';
 export type SpeedKey = 'fast' | 'normal' | 'slow';
 export type CardHover = 'none' | 'shadow' | 'lift' | 'zoom' | 'glow';
 export type ButtonHover = 'none' | 'lift' | 'grow' | 'glow';
-export type HeroMotion = 'none' | 'zoom' | 'shift';
+export type HeroMotion = 'none' | 'zoom';
 export type WidthKey = 'narrow' | 'normal' | 'wide';
 export type HeroHeight = 'compact' | 'normal' | 'tall';
 export type TitleStyle = 'bar' | 'plain' | 'underline' | 'center';
@@ -410,7 +410,7 @@ export const PRESETS: Preset[] = [
         primary: '#6366f1',
         accent: '#06b6d4',
         color_mode: 'dark',
-        design: design({ font: 'ibm_plex', button_style: 'gradient', radius: 'lg' }),
+        design: design({ font: 'ibm_plex', button_style: 'solid', radius: 'lg' }),
         header: header({ style: 'transparent' }),
         home: { hero: true, categories: true, sections: { best_sellers: true, most_visited: true, new_arrivals: false, on_sale: true } },
         product: { recommended: true, most_visited: true, new_arrivals: false },
@@ -502,7 +502,7 @@ const PRESET_FX: Record<string, PresetFx> = {
         product_page: { thumbs: 'side', image_ratio: 'portrait', zoom: 'hover', sticky_gallery: true, enter: 'fade', image_change: 'fade', show_share: true },
     },
     tech: {
-        motion: { reveal: 'rise', card_hover: 'glow', button_hover: 'glow', hero: 'shift' },
+        motion: { reveal: 'rise', card_hover: 'glow', button_hover: 'glow' },
         cards: { style: 'shadow' },
         footer: { style: 'dark' },
         product_page: { zoom: 'lightbox', enter: 'rise', image_change: 'slide', cart_feedback: 'fly', show_trust: true, sticky_bar: true, price_flash: true },
