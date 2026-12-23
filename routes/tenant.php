@@ -8,6 +8,7 @@ use App\Http\Controllers\Tenant\CategoryController;
 use App\Http\Controllers\Tenant\CheckoutController;
 use App\Http\Controllers\Tenant\CustomerAuthController;
 use App\Http\Controllers\Tenant\DashboardController;
+use App\Http\Controllers\Tenant\IntegrationController;
 use App\Http\Controllers\Tenant\OrderController;
 use App\Http\Controllers\Tenant\OrderTrackingController;
 use App\Http\Controllers\Tenant\PaymentSettingsController;
@@ -90,6 +91,9 @@ Route::middleware($tenantMiddleware)->group(function () {
             Route::post('/products/{product}', [ProductController::class, 'update'])->name('tenant.products.update');
             Route::patch('/variants/{variant}/stock', [ProductController::class, 'adjustStock'])->name('tenant.variants.stock');
             Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('tenant.products.destroy');
+
+            Route::post('/integrations/{program}/stores', [IntegrationController::class, 'stores'])->whereIn('program', array_keys(IntegrationController::PROGRAMS))->middleware('throttle:20,1')->name('tenant.integrations.stores');
+            Route::post('/integrations/{program}/sync', [IntegrationController::class, 'sync'])->whereIn('program', array_keys(IntegrationController::PROGRAMS))->middleware('throttle:10,1')->name('tenant.integrations.sync');
 
             Route::get('/orders', [OrderController::class, 'index'])->name('tenant.orders.index');
             Route::get('/orders/{order}', [OrderController::class, 'show'])->name('tenant.orders.admin.show');

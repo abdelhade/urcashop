@@ -15,7 +15,6 @@ use App\Services\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -38,7 +37,7 @@ class ProductController extends Controller
         $products = Product::query()
             ->with([
                 'category:id,name',
-                'variants:id,product_id,title,sku,price,compare_at_price,stock,low_stock_threshold,is_default',
+                'variants:id,product_id,title,sku,price,compare_at_price,stock,low_stock_threshold,is_default,external_source',
                 'primaryImage',
             ])
             ->when($search !== '', function ($q) use ($search) {
@@ -66,6 +65,8 @@ class ProductController extends Controller
                 'limit' => $currentTenant->maxProducts(),
                 'plan_name' => $currentTenant->planConfig()['name'],
             ],
+            'syncPrograms' => IntegrationController::PROGRAMS,
+            'syncSettings' => IntegrationController::publicSettings(),
         ]);
     }
 
@@ -411,25 +412,6 @@ class ProductController extends Controller
 
     private function makeUniqueSlug(?string $customSlug, string $name, ?int $ignoreId = null): string
     {
-        $base = Str::slug($customSlug ?: $name);
-
-        if ($base === '') {
-            $base = 'prod-'.Str::lower(Str::random(6));
-        }
-
-        $slug = $base;
-        $counter = 2;
-
-        while (
-            Product::query()
-                ->where('slug', $slug)
-                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
-                ->exists()
-        ) {
-            $slug = "{$base}-{$counter}";
-            $counter++;
-        }
-
-        return $slug;
+        return Product::uniqueSlug($customSlug, $name, $ignoreId);
     }
 }

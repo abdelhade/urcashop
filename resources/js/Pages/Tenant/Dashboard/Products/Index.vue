@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, InfiniteScroll, Link, router, usePage } from '@inertiajs/vue3';
 import LoadingMore from '@/Components/LoadingMore.vue';
+import SyncModal, { type SyncSettings } from '@/Components/SyncModal.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import type { AppPageProps } from '@/types';
@@ -14,6 +15,7 @@ interface VariantItem {
     stock: number;
     low_stock_threshold: number;
     is_default: boolean;
+    external_source: string | null;
 }
 
 interface ProductItem {
@@ -43,7 +45,22 @@ const props = defineProps<{
         limit: number | null;
         plan_name: string;
     };
+    syncPrograms: Record<string, string>;
+    syncSettings: Record<string, SyncSettings>;
 }>();
+
+const syncMenuOpen = ref(false);
+const syncProgram = ref<string | null>(null);
+
+function openSync(program: string) {
+    syncMenuOpen.value = false;
+    syncProgram.value = program;
+}
+
+function syncedFrom(p: ProductItem): string | null {
+    const source = p.variants.find((v) => v.external_source)?.external_source;
+    return source ? (props.syncPrograms[source] ?? source) : null;
+}
 
 const page = usePage<AppPageProps>();
 const currency = computed(() => page.props.tenant?.currency || 'EGP');
@@ -146,6 +163,34 @@ const inputCls =
                 </button>
             </form>
 
+            <div class="relative">
+                <button
+                    type="button"
+                    class="rounded-md border border-k-200 bg-surface px-3 py-1.5 text-xs font-bold text-k-700 hover:bg-k-100"
+                    aria-haspopup="menu"
+                    :aria-expanded="syncMenuOpen"
+                    @click="syncMenuOpen = !syncMenuOpen"
+                >
+                    مزامنة ▾
+                </button>
+                <template v-if="syncMenuOpen">
+                    <div class="fixed inset-0 z-20" @click="syncMenuOpen = false"></div>
+                    <div role="menu" class="absolute end-0 z-30 mt-1 min-w-40 overflow-hidden rounded-md border border-k-200 bg-surface py-1 shadow-lg">
+                        <div class="px-3 py-1 text-[12px] text-k-400">اختر البرنامج</div>
+                        <button
+                            v-for="(label, key) in syncPrograms"
+                            :key="key"
+                            type="button"
+                            role="menuitem"
+                            class="block w-full px-3 py-1.5 text-start text-xs font-semibold text-k-800 hover:bg-k-100"
+                            @click="openSync(String(key))"
+                        >
+                            {{ label }}
+                        </button>
+                    </div>
+                </template>
+            </div>
+
             <Link
                 href="/dashboard/products/create"
                 class="rounded-md bg-c-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-c-600"
@@ -153,6 +198,14 @@ const inputCls =
                 + منتج جديد
             </Link>
         </div>
+
+        <SyncModal
+            v-if="syncProgram"
+            :program="syncProgram"
+            :program-name="syncPrograms[syncProgram]"
+            :settings="syncSettings[syncProgram]"
+            @close="syncProgram = null"
+        />
 
         <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-k-200 bg-surface">
             <InfiniteScroll data="products" preserve-url class="min-h-0 flex-1 overflow-auto">
@@ -181,6 +234,9 @@ const inputCls =
                                         <div class="truncate font-bold text-k-900">{{ p.name }}</div>
                                         <div class="truncate text-[14px] text-k-500">
                                             {{ p.category?.name || 'بدون تصنيف' }}
+                                            <template v-if="syncedFrom(p)">
+                                                · <span class="font-semibold text-c-600">{{ syncedFrom(p) }}</span>
+                                            </template>
                                             <template v-if="p.status === 'active'">
                                                 ·
                                                 <a :href="`/products/${p.slug}`" target="_blank" class="text-c-600 hover:underline">عرض ↗</a>

@@ -39,6 +39,7 @@ class StoreSetting extends Model
         'paymob_iframe_id',
         'paymob_hmac_secret',
         'storefront',
+        'integrations',
     ];
 
     /** Serialized even when the row was just created, so the storefront always receives the full tree. */
@@ -51,6 +52,7 @@ class StoreSetting extends Model
         'paymob_integration_id',
         'paymob_iframe_id',
         'paymob_hmac_secret',
+        'integrations',
     ];
 
     protected function casts(): array
@@ -64,6 +66,7 @@ class StoreSetting extends Model
             'stripe_webhook_secret' => 'encrypted',
             'paymob_api_key' => 'encrypted',
             'paymob_hmac_secret' => 'encrypted',
+            'integrations' => 'encrypted:array',
         ];
     }
 

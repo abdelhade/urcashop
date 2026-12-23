@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -56,5 +57,29 @@ class Product extends Model
     public function primaryImage(): HasOne
     {
         return $this->hasOne(ProductImage::class)->orderByDesc('is_primary')->orderBy('sort_order');
+    }
+
+    public static function uniqueSlug(?string $customSlug, string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($customSlug ?: $name);
+
+        if ($base === '') {
+            $base = 'prod-'.Str::lower(Str::random(6));
+        }
+
+        $slug = $base;
+        $counter = 2;
+
+        while (
+            static::query()
+                ->where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
     }
 }

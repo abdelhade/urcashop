@@ -18,6 +18,9 @@ class ProductVariant extends Model
         'stock',
         'low_stock_threshold',
         'is_default',
+        'external_source',
+        'external_code',
+        'external_synced_at',
     ];
 
     protected function casts(): array
@@ -29,6 +32,7 @@ class ProductVariant extends Model
             'stock' => 'integer',
             'low_stock_threshold' => 'integer',
             'is_default' => 'boolean',
+            'external_synced_at' => 'datetime',
         ];
     }
 
