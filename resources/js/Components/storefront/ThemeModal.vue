@@ -10,6 +10,8 @@ defineProps<{
     primary: string;
     storeName: string;
     dark: boolean;
+    logoUrl?: string | null;
+    bannerUrl?: string | null;
 }>();
 const emit = defineEmits<{ select: [theme: StorefrontThemeName]; close: [] }>();
 
@@ -24,7 +26,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 <template>
     <Teleport to="body">
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="emit('close')">
-            <div role="dialog" aria-modal="true" aria-label="اختيار الثيم" class="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-surface text-k-800 shadow-2xl">
+            <div role="dialog" aria-modal="true" aria-label="اختيار الثيم" class="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-surface text-k-800 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-k-200 px-4 py-3">
                     <div>
                         <h2 class="text-sm font-extrabold text-k-900">اختيار الثيم</h2>
@@ -34,7 +36,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                 </div>
 
                 <div class="min-h-0 flex-1 overflow-y-auto p-4">
-                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="grid gap-4 md:grid-cols-2">
                         <button
                             v-for="(label, key) in themes"
                             :key="key"
@@ -44,11 +46,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                             @click="emit('select', key)"
                         >
                             <StorefrontPreview
-                                :config="{ ...config, theme: key, design: { ...config.design, radius: 'theme' } }"
+                                :config="{ ...config, theme: key }"
                                 :primary="primary"
                                 :store-name="storeName"
                                 :dark="dark"
-                                compact
+                                :logo-url="logoUrl"
+                                :banner-url="bannerUrl"
+                                class="pointer-events-none !rounded-none"
                             />
                             <div class="px-3 py-2">
                                 <div class="flex items-center gap-1.5">

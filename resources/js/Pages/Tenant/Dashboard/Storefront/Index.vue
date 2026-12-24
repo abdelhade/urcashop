@@ -327,6 +327,14 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
             </div>
             <button
                 type="button"
+                class="inline-flex items-center gap-2 rounded-md border border-k-200 bg-surface px-3 py-1.5 text-xs font-bold text-k-800 hover:bg-k-100"
+                @click="themesOpen = true"
+            >
+                🎨 اختيار الثيم
+                <span class="rounded bg-c-50 px-1.5 py-0.5 text-[12px] font-extrabold text-c-700">{{ themes[form.theme] }}</span>
+            </button>
+            <button
+                type="button"
                 class="rounded-md border border-k-200 bg-surface px-3 py-1.5 text-xs font-bold text-k-800 hover:bg-k-100"
                 @click="presetsOpen = true"
             >
@@ -334,25 +342,13 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
             </button>
             <a href="/" target="_blank" class="text-xs font-bold text-c-700 hover:underline">معاينة المتجر ↗</a>
         </div>
+        <p v-if="form.errors.theme" :class="errCls">{{ form.errors.theme }}</p>
 
         <div class="grid min-h-0 flex-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <form novalidate class="overflow-hidden rounded-lg border border-k-200 bg-surface" @submit.prevent="submit">
                 <Tabs v-model="tab" :tabs="tabs" :numbered="false">
                     <template #look>
                         <div class="space-y-5">
-                            <div>
-                                <div :class="groupTitleCls">الثيم</div>
-                                <button
-                                    type="button"
-                                    class="inline-flex items-center gap-2 rounded-md border border-k-200 bg-surface px-3.5 py-2 text-xs font-bold text-k-800 hover:bg-k-100"
-                                    @click="themesOpen = true"
-                                >
-                                    <span>اختيار الثيم</span>
-                                    <span class="rounded bg-c-50 px-2 py-0.5 text-[12px] font-extrabold text-c-700">{{ themes[form.theme] }}</span>
-                                </button>
-                                <p v-if="form.errors.theme" :class="errCls">{{ form.errors.theme }}</p>
-                            </div>
-
                             <div>
                                 <div :class="groupTitleCls">الوضع (فاتح / داكن)</div>
                                 <div class="grid gap-2 sm:grid-cols-3">
@@ -951,6 +947,8 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
             :primary="form.primary_color"
             :store-name="storeName"
             :dark="previewDark"
+            :logo-url="media.logo"
+            :banner-url="media.banner"
             @select="selectTheme"
             @close="themesOpen = false"
         />
