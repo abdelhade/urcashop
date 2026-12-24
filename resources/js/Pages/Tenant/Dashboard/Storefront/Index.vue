@@ -803,7 +803,7 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                     </div>
                                 </div>
                                 <label :class="rowCls">
-                                    <span class="text-xs font-extrabold text-k-900">إظهار أزرار التصنيفات</span>
+                                    <span class="text-xs font-extrabold text-k-900">إظهار قائمة التصنيفات</span>
                                     <input v-model="form.home.categories.enabled" type="checkbox" :class="checkCls" />
                                 </label>
                             </div>

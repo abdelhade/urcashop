@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, InfiniteScroll, Link } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, router } from '@inertiajs/vue3';
 import LoadingMore from '@/Components/LoadingMore.vue';
 import { computed } from 'vue';
 import HomeCarousel from '@/Components/storefront/HomeCarousel.vue';
@@ -51,6 +51,14 @@ const badges: Record<string, string> = {
     most_visited: 'رائج',
     new_arrivals: 'جديد',
 };
+
+function selectCategory(event: Event) {
+    const slug = (event.target as HTMLSelectElement).value;
+    const params: Record<string, string> = {};
+    if (slug) params.category = slug;
+    if (props.filters.q) params.q = props.filters.q;
+    router.get('/', params);
+}
 </script>
 
 <template>
@@ -69,23 +77,17 @@ const badges: Record<string, string> = {
             <p class="mt-2 max-w-2xl text-sm opacity-85 sm:text-base">{{ hero.subtitle }}</p>
         </section>
 
-        <div v-if="home.categories.enabled && categories.length > 0" class="mb-8 flex flex-wrap items-center gap-2">
-            <Link
-                href="/"
-                class="rounded-full px-4 py-2 text-xs font-bold transition"
-                :class="!filters.category ? 'bg-kd-900 text-white' : 'border border-k-200 bg-surface text-k-700 hover:bg-k-100'"
+        <div v-if="home.categories.enabled && categories.length > 0" class="mb-6">
+            <label for="sf-category" class="mb-1.5 block text-xs font-bold text-k-600">التصنيف</label>
+            <select
+                id="sf-category"
+                class="w-full max-w-sm rounded-xl border border-k-300 bg-surface px-4 py-2.5 text-sm font-bold text-k-800 focus:border-c-500 focus:outline-none"
+                :value="filters.category"
+                @change="selectCategory"
             >
-                الكل
-            </Link>
-            <Link
-                v-for="cat in categories"
-                :key="cat.id"
-                :href="`/?category=${cat.slug}`"
-                class="rounded-full px-4 py-2 text-xs font-bold transition"
-                :class="filters.category === cat.slug ? 'bg-kd-900 text-white' : 'border border-k-200 bg-surface text-k-700 hover:bg-k-100'"
-            >
-                {{ cat.name }} ({{ cat.products_count }})
-            </Link>
+                <option value="">الكل</option>
+                <option v-for="cat in categories" :key="cat.id" :value="cat.slug">{{ cat.name }} ({{ cat.products_count }})</option>
+            </select>
         </div>
 
         <div v-if="!filtered && sections.length" class="mb-10 space-y-10">

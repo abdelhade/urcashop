@@ -96,10 +96,8 @@ const headerClass = computed(() =>
                     <p class="mt-0.5 text-[13px] opacity-85">{{ hero.subtitle || 'تصفح أحدث المنتجات' }}</p>
                 </div>
 
-                <div v-if="config.home.categories.enabled" class="flex flex-wrap gap-1.5">
-                    <span class="rounded-full bg-kd-900 px-2.5 py-1 text-[13px] font-bold text-white">الكل</span>
-                    <span class="rounded-full border border-k-200 bg-surface px-2.5 py-1 text-[13px] font-bold text-k-700">ملابس</span>
-                    <span class="rounded-full border border-k-200 bg-surface px-2.5 py-1 text-[13px] font-bold text-k-700">إلكترونيات</span>
+                <div v-if="config.home.categories.enabled" class="max-w-40 rounded-lg border border-k-300 bg-surface px-2.5 py-1.5 text-[13px] font-bold text-k-800">
+                    الكل ▾
                 </div>
 
                 <h3 class="sf-section-title text-sm font-extrabold">الأكثر مبيعًا</h3>
