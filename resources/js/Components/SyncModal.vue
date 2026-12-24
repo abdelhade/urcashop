@@ -126,7 +126,7 @@ const inputCls =
                 <form class="space-y-3 p-4" @submit.prevent="sync">
                     <label class="block">
                         <span class="mb-1 block text-[13px] font-semibold text-k-600">الرابط</span>
-                        <input v-model="form.url" type="text" dir="ltr" placeholder="https://company.urca.app" :class="inputCls" :disabled="busy" required />
+                        <input v-model="form.url" type="text" dir="ltr" placeholder="company.urca-eg.com أو company فقط" :class="inputCls" :disabled="busy" required />
                     </label>
                     <label class="block">
                         <span class="mb-1 block text-[13px] font-semibold text-k-600">اسم المستخدم أو البريد</span>

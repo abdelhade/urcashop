@@ -38,6 +38,13 @@ class UrcaIntegrationFlowTest extends TestCase
         $this->assertSame('https://a1111.urca-eg.com', UrcaClient::normalizeUrl('A1111.URCA-EG.com/admin/login'));
     }
 
+    public function test_step1_company_name_only_becomes_a_subdomain_of_urca_eg(): void
+    {
+        $this->assertSame('https://a1111.urca-eg.com', UrcaClient::normalizeUrl('a1111'));
+        $this->assertSame('https://a1111.urca-eg.com', UrcaClient::normalizeUrl(' A1111/ '));
+        $this->assertSame('http://localhost:8000', UrcaClient::normalizeUrl('http://localhost:8000'));
+    }
+
     public function test_step1_garbage_link_is_rejected(): void
     {
         $this->expectException(IntegrationException::class);

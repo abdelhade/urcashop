@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Http;
 /** Talks to URCA ERP's /api/commerce-app/* endpoints on the merchant's ERP domain. */
 class UrcaClient
 {
+    public const ROOT_DOMAIN = 'urca-eg.com';
+
     private string $baseUrl;
 
     public function __construct(string $url)
@@ -32,7 +34,14 @@ class UrcaClient
             throw new IntegrationException('رابط يوركا غير صالح.');
         }
 
-        return strtolower($parts['scheme'] ?? 'https').'://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '');
+        $host = strtolower($parts['host']);
+
+        // Just the company name (e.g. "a1111") means a subdomain of the main URCA domain.
+        if (! str_contains($host, '.') && $host !== 'localhost') {
+            $host .= '.'.self::ROOT_DOMAIN;
+        }
+
+        return strtolower($parts['scheme'] ?? 'https').'://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     /**
