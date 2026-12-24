@@ -167,6 +167,17 @@ export const PALETTES: ColorPalette[] = [
     { name: 'أسود كلاسيك', primary: '#111111', accent: '#ef4444' },
 ];
 
+/** One-line description of each theme shown in the dashboard. */
+export const THEME_INFO: Record<StorefrontThemeName, string> = {
+    brutal: 'حواف حادة وحدود سميكة وظلال صلبة',
+    radius: 'زوايا دائرية وظلال ناعمة',
+    glass: 'أسطح شفافة بتأثير زجاجي ضبابي',
+    minimal: 'بسيط ونظيف بخطوط رفيعة بلا ظلال',
+    neo: 'أسطح بارزة ناعمة بنفس لون الخلفية',
+    retro: 'ورق دافئ وحدود حبر وظلال مزاحة',
+    luxe: 'عاجي وأسود مع خطوط ذهبية رفيعة',
+};
+
 export const DEFAULT_PRIMARY = '#00aeef';
 export const DEFAULT_ACCENT = '#ec008c';
 

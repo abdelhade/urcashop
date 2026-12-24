@@ -32,8 +32,8 @@ interface ProductItem {
 const props = defineProps<{
     products: {
         data: ProductItem[];
-        total: number;
     };
+    productsTotal: number;
     categories: { id: number; name: string }[];
     filters: {
         search: string;
@@ -314,8 +314,8 @@ const inputCls =
                 <template #loading><LoadingMore /></template>
             </InfiniteScroll>
 
-            <div v-if="products.total" class="border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500">
-                عرض {{ products.data.length }} من {{ products.total }}
+            <div v-if="productsTotal" class="border-t border-k-200 bg-k-50 px-3 py-1.5 text-[14px] text-k-500">
+                عرض {{ products.data.length }} من {{ productsTotal.toLocaleString('en-US') }}
             </div>
         </div>
     </DashboardLayout>

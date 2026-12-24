@@ -7,6 +7,7 @@ import OptionPills from '@/Components/OptionPills.vue';
 import PaletteModal from '@/Components/storefront/PaletteModal.vue';
 import PresetModal from '@/Components/storefront/PresetModal.vue';
 import StorefrontPreview from '@/Components/storefront/StorefrontPreview.vue';
+import ThemeModal from '@/Components/storefront/ThemeModal.vue';
 import Tabs, { type TabItem } from '@/Components/Tabs.vue';
 import { countErrors, type ErrorMatcher, firstTabWithErrors } from '@/composables/useTabbedForm';
 import {
@@ -23,6 +24,7 @@ import {
     storefrontRootClass,
     type StorefrontThemeName,
     storefrontVars,
+    THEME_INFO,
 } from '@/composables/useStorefrontTheme';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
@@ -110,6 +112,12 @@ watch(
 
 const paletteOpen = ref(false);
 const presetsOpen = ref(false);
+const themesOpen = ref(false);
+
+function selectTheme(theme: StorefrontThemeName) {
+    form.theme = theme;
+    themesOpen.value = false;
+}
 
 function applyPalette(palette: ColorPalette) {
     form.primary_color = palette.primary;
@@ -237,16 +245,6 @@ watch(
 
 onMounted(() => (Object.keys(FONT_FAMILIES) as FontKey[]).forEach(loadFont));
 
-const themeInfo: Record<StorefrontThemeName, string> = {
-    brutal: 'حواف حادة وحدود سميكة وظلال صلبة',
-    radius: 'زوايا دائرية وظلال ناعمة',
-    glass: 'أسطح شفافة بتأثير زجاجي ضبابي',
-    minimal: 'بسيط ونظيف بخطوط رفيعة بلا ظلال',
-    neo: 'أسطح بارزة ناعمة بنفس لون الخلفية',
-    retro: 'ورق دافئ وحدود حبر وظلال مزاحة',
-    luxe: 'عاجي وأسود مع خطوط ذهبية رفيعة',
-};
-
 const homeSections: { key: keyof StorefrontConfig['home']['sections']; label: string; hint: string }[] = [
     { key: 'best_sellers', label: 'الأكثر مبيعًا', hint: 'حسب الكميات المباعة في الطلبات غير الملغية' },
     { key: 'most_visited', label: 'الأكثر زيارة', hint: 'حسب عدد زيارات صفحة المنتج' },
@@ -345,28 +343,26 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                         <div class="space-y-5">
                             <div>
                                 <div :class="groupTitleCls">الثيم</div>
-                                <div class="grid gap-2.5 sm:grid-cols-2">
-                                    <label
-                                        v-for="(label, key) in themes"
-                                        :key="key"
-                                        class="cursor-pointer overflow-hidden rounded-lg border-2 transition"
-                                        :class="form.theme === key ? 'border-c-500 bg-c-50' : 'border-k-200 hover:border-k-300'"
-                                    >
-                                        <input v-model="form.theme" type="radio" name="theme" :value="key" class="sr-only" />
-                                        <StorefrontPreview
-                                            :config="{ ...config, theme: key }"
-                                            :primary="form.primary_color"
-                                            :store-name="storeName"
-                                            :dark="previewDark"
-                                            motif="classic"
-                                            compact
-                                        />
-                                        <div class="px-3 py-2">
-                                            <div class="text-xs font-extrabold text-k-900">{{ label }}</div>
-                                            <div class="text-[13px] text-k-500">{{ themeInfo[key] }}</div>
-                                        </div>
-                                    </label>
-                                </div>
+                                <button
+                                    type="button"
+                                    class="flex w-full items-center gap-3 rounded-lg border-2 border-k-200 p-2 text-start transition hover:border-c-500"
+                                    @click="themesOpen = true"
+                                >
+                                    <StorefrontPreview
+                                        :config="config"
+                                        :primary="form.primary_color"
+                                        :store-name="storeName"
+                                        :dark="previewDark"
+                                        motif="classic"
+                                        compact
+                                        class="w-40 shrink-0"
+                                    />
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-xs font-extrabold text-k-900">{{ themes[form.theme] }}</span>
+                                        <span class="mt-0.5 block text-[13px] text-k-500">{{ THEME_INFO[form.theme] }}</span>
+                                    </span>
+                                    <span class="shrink-0 rounded-md border border-k-200 bg-k-50 px-2.5 py-1 text-[13px] font-bold text-k-700">تغيير الثيم</span>
+                                </button>
                                 <p v-if="form.errors.theme" :class="errCls">{{ form.errors.theme }}</p>
                             </div>
 
@@ -960,6 +956,17 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
         </div>
 
         <PaletteModal v-if="paletteOpen" :primary="form.primary_color" :accent="form.colors.accent" @select="applyPalette" @close="paletteOpen = false" />
+        <ThemeModal
+            v-if="themesOpen"
+            :themes="themes"
+            :current="form.theme"
+            :config="config"
+            :primary="form.primary_color"
+            :store-name="storeName"
+            :dark="previewDark"
+            @select="selectTheme"
+            @close="themesOpen = false"
+        />
         <PresetModal v-if="presetsOpen" :config="config" :store-name="storeName" :dark="previewDark" @select="applyPresetToForm" @close="presetsOpen = false" />
     </DashboardLayout>
 </template>

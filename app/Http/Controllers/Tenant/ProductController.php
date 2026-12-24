@@ -34,39 +34,51 @@ class ProductController extends Controller
         $status = (string) $request->query('status', '');
         $categoryId = $request->query('category_id');
 
-        $products = Product::query()
+        $filtered = Product::query()
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    // SKU is matched by prefix so the lookup stays on its unique index.
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhereIn('id', ProductVariant::query()->select('product_id')->where('sku', 'like', "{$search}%"));
+                });
+            })
+            ->when(in_array($status, ['draft', 'active', 'archived'], true), fn ($q) => $q->where('status', $status))
+            ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId));
+
+        // simplePaginate + id order: no COUNT(*) and no sort of the whole table on every scroll page.
+        $products = (clone $filtered)
             ->with([
                 'category:id,name',
                 'variants:id,product_id,title,sku,price,compare_at_price,stock,low_stock_threshold,is_default,external_source',
                 'primaryImage',
             ])
-            ->when($search !== '', function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('name', 'like', "%{$search}%")
-                        ->orWhereHas('variants', fn ($vq) => $vq->where('sku', 'like', "%{$search}%"));
-                });
-            })
-            ->when(in_array($status, ['draft', 'active', 'archived'], true), fn ($q) => $q->where('status', $status))
-            ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
-            ->latest()
-            ->paginate(20)
+            ->orderByDesc('id')
+            ->simplePaginate(20)
             ->withQueryString();
 
+        $totalProducts = null;
+        $countAll = function () use (&$totalProducts) {
+            return $totalProducts ??= Product::query()->count();
+        };
+        $hasFilters = $search !== '' || $status !== '' || filled($categoryId);
+
+        // Closures are skipped on infinite-scroll requests, which only ask for `products`.
         return Inertia::render('Tenant/Dashboard/Products/Index', [
             'products' => Inertia::scroll($products),
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'productsTotal' => fn () => $hasFilters ? $filtered->count() : $countAll(),
+            'categories' => fn () => Category::query()->orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'search' => $search,
                 'status' => $status,
                 'category_id' => $categoryId,
             ],
-            'planUsage' => [
-                'used' => Product::query()->count(),
+            'planUsage' => fn () => [
+                'used' => $countAll(),
                 'limit' => $currentTenant->maxProducts(),
                 'plan_name' => $currentTenant->planConfig()['name'],
             ],
             'syncPrograms' => IntegrationController::PROGRAMS,
-            'syncSettings' => IntegrationController::publicSettings(),
+            'syncSettings' => fn () => IntegrationController::publicSettings(),
         ]);
     }
 
