@@ -62,6 +62,12 @@ class StorefrontSettingsController extends Controller
                 'columns' => StorefrontConfig::COLUMNS,
                 'heroHeights' => StorefrontConfig::HERO_HEIGHTS,
                 'heroAligns' => StorefrontConfig::HERO_ALIGNS,
+                'carouselTransitions' => StorefrontConfig::CAROUSEL_TRANSITIONS,
+                'carouselTextPositions' => StorefrontConfig::CAROUSEL_TEXT_POSITIONS,
+                'carouselRadii' => StorefrontConfig::CAROUSEL_RADII,
+                'carouselArrowStyles' => StorefrontConfig::CAROUSEL_ARROW_STYLES,
+                'carouselDotStyles' => StorefrontConfig::CAROUSEL_DOT_STYLES,
+                'carouselMaxShade' => StorefrontConfig::CAROUSEL_MAX_SHADE,
                 'heroBackgrounds' => StorefrontConfig::HERO_BACKGROUNDS,
                 'gradientDirections' => StorefrontConfig::GRADIENT_DIRECTIONS,
                 'titleStyles' => StorefrontConfig::TITLE_STYLES,
@@ -153,6 +159,19 @@ class StorefrontSettingsController extends Controller
             'home.carousel.arrows' => ['required', 'boolean'],
             'home.carousel.dots' => ['required', 'boolean'],
             'home.carousel.height' => ['required', Rule::in(array_keys(StorefrontConfig::HERO_HEIGHTS))],
+            'home.carousel.transition' => ['required', Rule::in(array_keys(StorefrontConfig::CAROUSEL_TRANSITIONS))],
+            'home.carousel.speed' => ['required', Rule::in(array_keys(StorefrontConfig::SPEEDS))],
+            'home.carousel.loop' => ['required', 'boolean'],
+            'home.carousel.pause_on_hover' => ['required', 'boolean'],
+            'home.carousel.text_position' => ['required', Rule::in(array_keys(StorefrontConfig::CAROUSEL_TEXT_POSITIONS))],
+            'home.carousel.text_align' => ['required', Rule::in(array_keys(StorefrontConfig::HERO_ALIGNS))],
+            'home.carousel.shade' => ['required', 'integer', 'between:0,'.StorefrontConfig::CAROUSEL_MAX_SHADE],
+            'home.carousel.radius' => ['required', Rule::in(array_keys(StorefrontConfig::CAROUSEL_RADII))],
+            'home.carousel.arrow_style' => ['required', Rule::in(array_keys(StorefrontConfig::CAROUSEL_ARROW_STYLES))],
+            'home.carousel.dot_style' => ['required', Rule::in(array_keys(StorefrontConfig::CAROUSEL_DOT_STYLES))],
+            'home.carousel.slides.*.enabled' => ['nullable', 'boolean'],
+            'home.carousel.slides.*.starts_at' => ['nullable', 'date_format:Y-m-d'],
+            'home.carousel.slides.*.ends_at' => ['nullable', 'date_format:Y-m-d'],
             'home.carousel.slides' => ['nullable', 'array', 'max:'.StorefrontConfig::MAX_SLIDES],
             'home.carousel.slides.*.id' => ['required', 'string'],
             'home.carousel.slides.*.title' => ['nullable', 'string', 'max:120'],
@@ -258,14 +277,51 @@ class StorefrontSettingsController extends Controller
         $config['home']['carousel']['slides'][] = [
             'id' => (string) Str::uuid(),
             'image' => $request->file('file')->store('storefront', 'public'),
+            'mobile_image' => null,
             'title' => '',
             'subtitle' => '',
             'button' => '',
             'link' => '',
+            'enabled' => true,
+            'starts_at' => null,
+            'ends_at' => null,
         ];
         $settings->update(['storefront' => $config]);
 
         return back()->with('success', 'تمت إضافة الشريحة.');
+    }
+
+    /** A separate picture for phones, shown instead of the main one on narrow screens. */
+    public function setSlideMobileImage(Request $request, string $id): RedirectResponse
+    {
+        $request->validate(['file' => self::IMAGE_RULES], self::IMAGE_MESSAGES);
+
+        $settings = StoreSetting::current();
+        $config = $this->stored($settings);
+        $index = collect($config['home']['carousel']['slides'])->search(fn ($s) => $s['id'] === $id);
+
+        abort_if($index === false, 404);
+
+        $this->deleteStored($config['home']['carousel']['slides'][$index]['mobile_image'] ?? null);
+        $config['home']['carousel']['slides'][$index]['mobile_image'] = $request->file('file')->store('storefront', 'public');
+        $settings->update(['storefront' => $config]);
+
+        return back()->with('success', 'تم رفع صورة الجوال.');
+    }
+
+    public function removeSlideMobileImage(string $id): RedirectResponse
+    {
+        $settings = StoreSetting::current();
+        $config = $this->stored($settings);
+        $index = collect($config['home']['carousel']['slides'])->search(fn ($s) => $s['id'] === $id);
+
+        abort_if($index === false, 404);
+
+        $this->deleteStored($config['home']['carousel']['slides'][$index]['mobile_image'] ?? null);
+        $config['home']['carousel']['slides'][$index]['mobile_image'] = null;
+        $settings->update(['storefront' => $config]);
+
+        return back()->with('success', 'تم حذف صورة الجوال.');
     }
 
     public function removeSlide(string $id): RedirectResponse
@@ -275,6 +331,7 @@ class StorefrontSettingsController extends Controller
 
         $slides = collect($config['home']['carousel']['slides']);
         $this->deleteStored($slides->firstWhere('id', $id)['image'] ?? null);
+        $this->deleteStored($slides->firstWhere('id', $id)['mobile_image'] ?? null);
 
         $config['home']['carousel']['slides'] = $slides->reject(fn ($s) => $s['id'] === $id)->values()->all();
         $settings->update(['storefront' => $config]);
@@ -287,7 +344,7 @@ class StorefrontSettingsController extends Controller
     {
         $config = $settings->storefront;
         $config['home']['carousel']['slides'] = array_map(
-            fn ($slide) => collect($slide)->except('image_url')->all(),
+            fn ($slide) => collect($slide)->except(['image_url', 'mobile_image_url'])->all(),
             $config['home']['carousel']['slides'],
         );
 
@@ -309,7 +366,7 @@ class StorefrontSettingsController extends Controller
      * store uploaded, matched by id. Slides that were dropped from the form lose their file.
      *
      * @param  array<int, array<string, mixed>>  $submitted
-     * @return array<int, array<string, string>>
+     * @return array<int, array<string, mixed>>
      */
     private function normalizeSlides(StoreSetting $settings, array $submitted): array
     {
@@ -323,18 +380,30 @@ class StorefrontSettingsController extends Controller
                 continue;
             }
 
+            $starts = filled($slide['starts_at'] ?? null) ? (string) $slide['starts_at'] : null;
+            $ends = filled($slide['ends_at'] ?? null) ? (string) $slide['ends_at'] : null;
+
+            if ($starts && $ends && $ends < $starts) {
+                throw ValidationException::withMessages(['home.carousel.slides.'.count($kept).'.ends_at' => 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية.']);
+            }
+
             $kept[$current['id']] = [
                 'id' => $current['id'],
                 'image' => $current['image'],
+                'mobile_image' => $current['mobile_image'] ?? null,
                 'title' => trim((string) ($slide['title'] ?? '')),
                 'subtitle' => trim((string) ($slide['subtitle'] ?? '')),
                 'button' => trim((string) ($slide['button'] ?? '')),
                 'link' => trim((string) ($slide['link'] ?? '')),
+                'enabled' => (bool) ($slide['enabled'] ?? true),
+                'starts_at' => $starts,
+                'ends_at' => $ends,
             ];
         }
 
         foreach ($stored->diffKeys($kept) as $dropped) {
             $this->deleteStored($dropped['image'] ?? null);
+            $this->deleteStored($dropped['mobile_image'] ?? null);
         }
 
         return array_values($kept);
@@ -342,7 +411,7 @@ class StorefrontSettingsController extends Controller
 
     /**
      * @param  array<string, mixed>  $data
-     * @param  array<int, array<string, string>>  $slides
+     * @param  array<int, array<string, mixed>>  $slides
      * @return array<string, mixed>
      */
     private function normalize(array $data, array $slides): array
@@ -390,6 +459,16 @@ class StorefrontSettingsController extends Controller
                     'arrows' => (bool) $data['home']['carousel']['arrows'],
                     'dots' => (bool) $data['home']['carousel']['dots'],
                     'height' => $data['home']['carousel']['height'],
+                    'transition' => $data['home']['carousel']['transition'],
+                    'speed' => $data['home']['carousel']['speed'],
+                    'loop' => (bool) $data['home']['carousel']['loop'],
+                    'pause_on_hover' => (bool) $data['home']['carousel']['pause_on_hover'],
+                    'text_position' => $data['home']['carousel']['text_position'],
+                    'text_align' => $data['home']['carousel']['text_align'],
+                    'shade' => (int) $data['home']['carousel']['shade'],
+                    'radius' => $data['home']['carousel']['radius'],
+                    'arrow_style' => $data['home']['carousel']['arrow_style'],
+                    'dot_style' => $data['home']['carousel']['dot_style'],
                     'slides' => $slides,
                 ],
                 'hero' => [

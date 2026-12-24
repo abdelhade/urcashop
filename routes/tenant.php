@@ -111,6 +111,8 @@ Route::middleware($tenantMiddleware)->group(function () {
             Route::post('/storefront/media/{kind}', [StorefrontSettingsController::class, 'uploadMedia'])->whereIn('kind', ['logo', 'banner'])->name('tenant.storefront.media.upload');
             Route::delete('/storefront/media/{kind}', [StorefrontSettingsController::class, 'removeMedia'])->whereIn('kind', ['logo', 'banner'])->name('tenant.storefront.media.remove');
             Route::post('/storefront/slides', [StorefrontSettingsController::class, 'addSlide'])->name('tenant.storefront.slides.add');
+            Route::post('/storefront/slides/{id}/mobile', [StorefrontSettingsController::class, 'setSlideMobileImage'])->name('tenant.storefront.slides.mobile.set');
+            Route::delete('/storefront/slides/{id}/mobile', [StorefrontSettingsController::class, 'removeSlideMobileImage'])->name('tenant.storefront.slides.mobile.remove');
             Route::delete('/storefront/slides/{id}', [StorefrontSettingsController::class, 'removeSlide'])->name('tenant.storefront.slides.remove');
 
             Route::get('/payments', [PaymentSettingsController::class, 'edit'])->name('tenant.payments.edit');

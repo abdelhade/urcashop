@@ -280,6 +280,9 @@ class StorefrontSettingsTest extends TestCase
         $payload = $this->payload();
         $payload['home']['carousel'] = [
             'enabled' => true, 'autoplay' => true, 'interval' => 8, 'arrows' => true, 'dots' => false, 'height' => 'tall',
+            'transition' => 'slide', 'speed' => 'slow', 'loop' => false, 'pause_on_hover' => false,
+            'text_position' => 'center', 'text_align' => 'center', 'shade' => 50, 'radius' => 'xl',
+            'arrow_style' => 'minimal', 'dot_style' => 'numbers',
             'slides' => [
                 ['id' => $slides[1]['id'], 'image' => 'evil/path.png', 'title' => 'الثانية', 'subtitle' => '', 'button' => 'تسوق', 'link' => '/?category=x'],
                 ['id' => 'does-not-exist', 'title' => 'x', 'subtitle' => '', 'button' => '', 'link' => ''],
@@ -291,6 +294,8 @@ class StorefrontSettingsTest extends TestCase
         $saved = StoreSetting::current()->fresh()->storefront['home']['carousel'];
         $this->assertSame(8, $saved['interval']);
         $this->assertSame('tall', $saved['height']);
+        $this->assertSame(['slide', 'slow', false, false], [$saved['transition'], $saved['speed'], $saved['loop'], $saved['pause_on_hover']]);
+        $this->assertSame(['center', 'center', 50, 'xl', 'minimal', 'numbers'], [$saved['text_position'], $saved['text_align'], $saved['shade'], $saved['radius'], $saved['arrow_style'], $saved['dot_style']]);
         $this->assertSame([$slides[1]['id'], $slides[0]['id']], array_column($saved['slides'], 'id'));
         $this->assertSame($slides[1]['image'], $saved['slides'][0]['image']);
         $this->assertSame('الثانية', $saved['slides'][0]['title']);
@@ -311,6 +316,84 @@ class StorefrontSettingsTest extends TestCase
         $enabledEmpty = $this->payload();
         $enabledEmpty['home']['carousel']['enabled'] = true;
         $this->assertValidationFails($enabledEmpty, 'home.carousel.slides');
+    }
+
+    public function test_carousel_options_are_validated(): void
+    {
+        foreach ([
+            ['transition', 'flip'], ['speed', 'warp'], ['text_position', 'left'], ['text_align', 'end'],
+            ['shade', 95], ['shade', -1], ['radius', 'round'], ['arrow_style', 'star'], ['dot_style', 'bars'],
+        ] as [$key, $value]) {
+            $payload = $this->payload();
+            $payload['home']['carousel'][$key] = $value;
+            $this->assertValidationFails($payload, "home.carousel.{$key}");
+        }
+    }
+
+    public function test_slides_have_a_mobile_image_a_switch_and_a_schedule(): void
+    {
+        Storage::fake('public');
+        $controller = app(StorefrontSettingsController::class);
+        $controller->addSlide($this->fileRequest(UploadedFile::fake()->image('a.jpg', 1600, 600)));
+
+        $slide = StoreSetting::current()->fresh()->storefront['home']['carousel']['slides'][0];
+        $this->assertTrue($slide['enabled']);
+        $this->assertNull($slide['mobile_image_url']);
+
+        $controller->setSlideMobileImage($this->fileRequest(UploadedFile::fake()->image('m.jpg', 600, 900)), $slide['id']);
+        $withMobile = StoreSetting::current()->fresh()->storefront['home']['carousel']['slides'][0];
+        $this->assertNotNull($withMobile['mobile_image_url']);
+        Storage::disk('public')->assertExists($withMobile['mobile_image']);
+
+        $payload = $this->payload();
+        $payload['home']['carousel']['enabled'] = true;
+        $payload['home']['carousel']['slides'] = [[
+            'id' => $slide['id'], 'title' => 'عرض', 'subtitle' => '', 'button' => '', 'link' => '',
+            'enabled' => false, 'starts_at' => '2026-12-01', 'ends_at' => '2026-12-31',
+        ]];
+        $this->save($payload);
+
+        $saved = StoreSetting::current()->fresh()->storefront['home']['carousel']['slides'][0];
+        $this->assertFalse($saved['enabled']);
+        $this->assertSame(['2026-12-01', '2026-12-31'], [$saved['starts_at'], $saved['ends_at']]);
+        $this->assertSame($withMobile['mobile_image'], $saved['mobile_image']);
+
+        $backwards = $payload;
+        $backwards['home']['carousel']['slides'][0]['starts_at'] = '2026-12-31';
+        $backwards['home']['carousel']['slides'][0]['ends_at'] = '2026-12-01';
+        $this->assertValidationFails($backwards, 'home.carousel.slides.0.ends_at');
+
+        $controller->removeSlideMobileImage($slide['id']);
+        Storage::disk('public')->assertMissing($withMobile['mobile_image']);
+        $this->assertNull(StoreSetting::current()->fresh()->storefront['home']['carousel']['slides'][0]['mobile_image']);
+
+        $controller->removeSlide($slide['id']);
+        $this->assertSame([], StoreSetting::current()->fresh()->storefront['home']['carousel']['slides']);
+    }
+
+    public function test_only_live_slides_reach_visitors(): void
+    {
+        $slides = [
+            ['id' => 'on', 'enabled' => true, 'starts_at' => null, 'ends_at' => null],
+            ['id' => 'off', 'enabled' => false, 'starts_at' => null, 'ends_at' => null],
+            ['id' => 'future', 'enabled' => true, 'starts_at' => '2026-12-25', 'ends_at' => null],
+            ['id' => 'past', 'enabled' => true, 'starts_at' => null, 'ends_at' => '2026-12-23'],
+            ['id' => 'today', 'enabled' => true, 'starts_at' => '2026-12-24', 'ends_at' => '2026-12-24'],
+            ['id' => 'legacy'],
+        ];
+
+        $live = StorefrontConfig::liveSlides($slides, '2026-12-24');
+
+        $this->assertSame(['on', 'today', 'legacy'], array_column($live, 'id'));
+
+        // The storefront controller swaps the filtered list onto the model before rendering.
+        $settings = StoreSetting::current();
+        $config = $settings->storefront;
+        $config['home']['carousel']['slides'] = StorefrontConfig::liveSlides($slides, '2026-12-24');
+        $settings->storefront = $config;
+
+        $this->assertSame(['on', 'today', 'legacy'], array_column($settings->storefront['home']['carousel']['slides'], 'id'));
+        $this->assertSame(['on', 'today', 'legacy'], array_column($settings->toArray()['storefront']['home']['carousel']['slides'], 'id'));
     }
 
     public function test_images_up_to_eight_megabytes_are_accepted(): void

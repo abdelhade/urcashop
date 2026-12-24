@@ -108,10 +108,16 @@ export interface CarouselSlide {
     id: string;
     image: string;
     image_url: string | null;
+    /** Separate picture for narrow screens. */
+    mobile_image_url: string | null;
     title: string;
     subtitle: string;
     button: string;
     link: string;
+    enabled: boolean;
+    /** Inclusive Y-m-d dates; empty means no limit. */
+    starts_at: string | null;
+    ends_at: string | null;
 }
 
 export interface CarouselConfig {
@@ -121,6 +127,17 @@ export interface CarouselConfig {
     arrows: boolean;
     dots: boolean;
     height: HeroHeight;
+    transition: 'fade' | 'slide' | 'zoom' | 'none';
+    speed: 'fast' | 'normal' | 'slow';
+    loop: boolean;
+    pause_on_hover: boolean;
+    text_position: 'bottom' | 'center' | 'top';
+    text_align: 'start' | 'center';
+    /** Darkness of the layer over the pictures, in percent. */
+    shade: number;
+    radius: 'theme' | 'none' | 'md' | 'xl';
+    arrow_style: 'circle' | 'square' | 'minimal';
+    dot_style: 'dots' | 'dashes' | 'numbers';
     slides: CarouselSlide[];
 }
 

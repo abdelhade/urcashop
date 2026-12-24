@@ -50,6 +50,12 @@ const props = defineProps<{
         columns: number[];
         heroHeights: Record<string, string>;
         heroAligns: Record<string, string>;
+        carouselTransitions: Record<string, string>;
+        carouselTextPositions: Record<string, string>;
+        carouselRadii: Record<string, string>;
+        carouselArrowStyles: Record<string, string>;
+        carouselDotStyles: Record<string, string>;
+        carouselMaxShade: number;
         heroBackgrounds: Record<string, string>;
         gradientDirections: Record<string, string>;
         titleStyles: Record<string, string>;
@@ -212,6 +218,41 @@ function addSlide(event: Event) {
     );
 }
 
+const mobileInput = ref<HTMLInputElement | null>(null);
+let mobileTarget: CarouselSlide | null = null;
+
+function pickMobileImage(slide: CarouselSlide) {
+    mobileTarget = slide;
+    mobileInput.value?.click();
+}
+
+function uploadMobileImage(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file || !mobileTarget) return;
+
+    slideBusy.value = true;
+    slideError.value = '';
+
+    router.post(
+        `/dashboard/storefront/slides/${mobileTarget.id}/mobile`,
+        { file },
+        {
+            forceFormData: true,
+            preserveScroll: true,
+            preserveState: true,
+            onError: (errors) => (slideError.value = errors.file ?? 'تعذر رفع الصورة.'),
+            onFinish: () => (slideBusy.value = false),
+        },
+    );
+}
+
+function removeMobileImage(slide: CarouselSlide) {
+    router.delete(`/dashboard/storefront/slides/${slide.id}/mobile`, { preserveScroll: true, preserveState: true });
+}
+
 function deleteSlide(slide: CarouselSlide) {
     if (!confirm('حذف هذه الشريحة؟')) return;
 
@@ -234,7 +275,9 @@ watch(
         const merged = stored.map((s) => {
             const mine = typed.get(s.id);
 
-            return mine ? { ...s, title: mine.title, subtitle: mine.subtitle, button: mine.button, link: mine.link } : { ...s };
+            return mine
+                ? { ...s, title: mine.title, subtitle: mine.subtitle, button: mine.button, link: mine.link, enabled: mine.enabled, starts_at: mine.starts_at, ends_at: mine.ends_at }
+                : { ...s };
         });
 
         // Keep the user's own order for slides that already existed.
@@ -715,10 +758,63 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                             <input v-model="form.home.carousel.dots" type="checkbox" :class="checkCls" />
                                             نقاط الشرائح
                                         </label>
+                                        <label class="flex items-center gap-2 text-xs font-bold text-k-700">
+                                            <input v-model="form.home.carousel.loop" type="checkbox" :class="checkCls" />
+                                            تكرار لا نهائي (يعود للأولى بعد الأخيرة)
+                                        </label>
+                                        <label class="flex items-center gap-2 text-xs font-bold text-k-700">
+                                            <input v-model="form.home.carousel.pause_on_hover" type="checkbox" :class="checkCls" />
+                                            إيقاف التبديل عند تمرير الماوس
+                                        </label>
                                     </div>
 
-                                    <div v-for="(slide, i) in form.home.carousel.slides" :key="slide.id" class="flex gap-3 rounded-lg border border-k-200 bg-k-50 p-2.5">
-                                        <img v-if="slide.image_url" :src="slide.image_url" alt="" class="h-20 w-32 shrink-0 rounded-md object-cover" />
+                                    <div class="grid gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label :class="labelCls">نوع الانتقال</label>
+                                            <OptionPills v-model="form.home.carousel.transition" :options="options.carouselTransitions" name="carousel_transition" />
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">سرعة الانتقال</label>
+                                            <OptionPills v-model="form.home.carousel.speed" :options="options.speeds" name="carousel_speed" />
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">موضع النص</label>
+                                            <OptionPills v-model="form.home.carousel.text_position" :options="options.carouselTextPositions" name="carousel_text_position" />
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">محاذاة النص</label>
+                                            <OptionPills v-model="form.home.carousel.text_align" :options="options.heroAligns" name="carousel_text_align" />
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">قوة تظليل الصور: {{ form.home.carousel.shade }}%</label>
+                                            <input v-model.number="form.home.carousel.shade" type="range" min="0" :max="options.carouselMaxShade" step="5" class="w-full accent-c-600" />
+                                            <p v-if="err('home.carousel.shade')" :class="errCls">{{ err('home.carousel.shade') }}</p>
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">استدارة حواف الكاروسيل</label>
+                                            <OptionPills v-model="form.home.carousel.radius" :options="options.carouselRadii" name="carousel_radius" />
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">شكل الأسهم</label>
+                                            <OptionPills v-model="form.home.carousel.arrow_style" :options="options.carouselArrowStyles" name="carousel_arrow_style" />
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">شكل نقاط الشرائح</label>
+                                            <OptionPills v-model="form.home.carousel.dot_style" :options="options.carouselDotStyles" name="carousel_dot_style" />
+                                        </div>
+                                    </div>
+
+                                    <div v-for="(slide, i) in form.home.carousel.slides" :key="slide.id" class="flex gap-3 rounded-lg border border-k-200 bg-k-50 p-2.5" :class="slide.enabled === false ? 'opacity-60' : ''">
+                                        <div class="w-32 shrink-0 space-y-1.5">
+                                            <img v-if="slide.image_url" :src="slide.image_url" alt="" class="h-20 w-32 rounded-md object-cover" />
+                                            <div class="flex items-center gap-1.5">
+                                                <img v-if="slide.mobile_image_url" :src="slide.mobile_image_url" alt="" class="h-9 w-6 rounded object-cover" />
+                                                <button type="button" :disabled="slideBusy" class="text-[12px] font-bold text-c-700 hover:underline disabled:opacity-50" @click="pickMobileImage(slide)">
+                                                    {{ slide.mobile_image_url ? 'تغيير صورة الجوال' : '+ صورة للجوال' }}
+                                                </button>
+                                                <button v-if="slide.mobile_image_url" type="button" class="text-[12px] font-bold text-m-600 hover:underline" aria-label="حذف صورة الجوال" @click="removeMobileImage(slide)">×</button>
+                                            </div>
+                                        </div>
                                         <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
                                             <input v-model="slide.title" type="text" maxlength="120" placeholder="العنوان" :class="inputCls" />
                                             <input v-model="slide.subtitle" type="text" maxlength="200" placeholder="الوصف" :class="inputCls" />
@@ -727,6 +823,24 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                                 <input v-model="slide.link" type="text" dir="ltr" maxlength="255" placeholder="/?category=shoes أو https://..." :class="inputCls" />
                                                 <p v-if="err(`home.carousel.slides.${i}.link`)" :class="errCls">{{ err(`home.carousel.slides.${i}.link`) }}</p>
                                             </div>
+                                            <label class="flex items-center gap-1.5 text-[13px] font-bold text-k-700 sm:col-span-2">
+                                                <input v-model="slide.enabled" type="checkbox" :class="checkCls" />
+                                                الشريحة مفعّلة
+                                            </label>
+                                            <div class="flex flex-wrap items-center gap-2 text-[13px] text-k-500 sm:col-span-2">
+                                                <label class="flex items-center gap-1">
+                                                    من
+                                                    <input v-model="slide.starts_at" type="date" :class="[inputCls, '!w-auto']" />
+                                                </label>
+                                                <label class="flex items-center gap-1">
+                                                    إلى
+                                                    <input v-model="slide.ends_at" type="date" :class="[inputCls, '!w-auto']" />
+                                                </label>
+                                                <span class="text-k-400">اختياري: جدولة ظهور الشريحة</span>
+                                            </div>
+                                            <p v-if="err(`home.carousel.slides.${i}.starts_at`) || err(`home.carousel.slides.${i}.ends_at`)" :class="errCls" class="sm:col-span-2">
+                                                {{ err(`home.carousel.slides.${i}.ends_at`) || err(`home.carousel.slides.${i}.starts_at`) }}
+                                            </p>
                                         </div>
                                         <div class="flex shrink-0 flex-col items-center justify-between">
                                             <div class="flex flex-col gap-1">
@@ -748,6 +862,7 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                         </button>
                                         <span class="text-[13px] text-k-400">حتى {{ options.maxSlides }} شرائح، كل صورة حتى 8 ميجابايت (مقاس مقترح 1600×600). الرفع والحذف فوري، أما النصوص والترتيب فيُحفظان بزر «حفظ».</span>
                                         <input ref="slideInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" @change="addSlide" />
+                                        <input ref="mobileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" @change="uploadMobileImage" />
                                     </div>
                                     <p v-if="slideError" :class="errCls">{{ slideError }}</p>
                                 </template>

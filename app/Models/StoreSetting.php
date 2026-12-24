@@ -90,7 +90,14 @@ class StoreSetting extends Model
 
                 // Slides keep only the stored path; the browser needs a public URL.
                 $config['home']['carousel']['slides'] = array_map(
-                    fn ($slide) => is_array($slide) ? $slide + ['image_url' => static::mediaUrl($slide['image'] ?? null)] : $slide,
+                    fn ($slide) => is_array($slide) ? $slide + [
+                        'image_url' => static::mediaUrl($slide['image'] ?? null),
+                        'mobile_image' => null,
+                        'mobile_image_url' => static::mediaUrl($slide['mobile_image'] ?? null),
+                        'enabled' => true,
+                        'starts_at' => null,
+                        'ends_at' => null,
+                    ] : $slide,
                     $config['home']['carousel']['slides'],
                 );
 

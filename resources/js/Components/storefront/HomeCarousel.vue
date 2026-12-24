@@ -9,15 +9,22 @@ const props = defineProps<{
     preview?: boolean;
 }>();
 
-const slides = computed(() => props.carousel.slides.filter((s) => s.image_url));
+// The storefront only receives live slides; the dashboard preview also skips the ones switched off.
+const slides = computed(() => props.carousel.slides.filter((s) => s.image_url && s.enabled !== false));
 const index = ref(0);
 const paused = ref(false);
 let timer: ReturnType<typeof setInterval> | null = null;
 let touchX: number | null = null;
 
+const loop = computed(() => props.carousel.loop !== false);
+
 const go = (to: number) => {
     const count = slides.value.length;
-    if (count) index.value = (to + count) % count;
+    if (!count) return;
+
+    if (!loop.value && (to < 0 || to >= count)) return;
+
+    index.value = (to + count) % count;
 };
 
 function restart() {
@@ -35,7 +42,7 @@ function restart() {
 
 onMounted(restart);
 onBeforeUnmount(() => timer && clearInterval(timer));
-watch(() => [props.carousel.autoplay, props.carousel.interval, slides.value.length], restart);
+watch(() => [props.carousel.autoplay, props.carousel.interval, props.carousel.loop, slides.value.length], restart);
 watch(
     () => slides.value.length,
     (count) => {
@@ -54,21 +61,50 @@ function onTouchEnd(event: TouchEvent) {
 }
 
 const isInternal = (link: string) => link.startsWith('/') && !link.startsWith('//');
+
+const radiusClass = computed(() => ({ theme: 'rounded-3xl', none: 'rounded-none', md: 'rounded-xl', xl: 'rounded-[2rem]' })[props.carousel.radius] ?? 'rounded-3xl');
+
+const textBox = computed(() => {
+    const place = { bottom: 'bottom-0 pb-10 sm:pb-12', center: 'inset-y-0 flex flex-col justify-center', top: 'top-0 pt-8 sm:pt-10' }[props.carousel.text_position] ?? 'bottom-0 pb-10 sm:pb-12';
+
+    return `${place} ${props.carousel.text_align === 'center' ? 'text-center' : ''}`;
+});
+const textInner = computed(() => (props.carousel.text_align === 'center' ? 'mx-auto' : ''));
+
+const arrowClass = computed(
+    () =>
+        ({
+            circle: 'rounded-full bg-black/40 backdrop-blur hover:bg-black/60',
+            square: 'rounded-md bg-black/40 backdrop-blur hover:bg-black/60',
+            minimal: 'bg-transparent drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)] hover:scale-110',
+        })[props.carousel.arrow_style] ?? 'rounded-full bg-black/40 backdrop-blur hover:bg-black/60',
+);
+
+const slideState = (i: number) => (i === index.value ? 'is-active' : i > index.value ? 'is-next' : 'is-prev');
+const atStart = computed(() => !loop.value && index.value === 0);
+const atEnd = computed(() => !loop.value && index.value === slides.value.length - 1);
 </script>
 
 <template>
     <section
         v-if="slides.length"
-        class="sf-carousel mb-8 rounded-3xl"
+        class="sf-carousel mb-8"
+        :class="radiusClass"
         :data-height="carousel.height"
+        :data-transition="carousel.transition"
+        :data-speed="carousel.speed"
+        :style="{ '--sf-car-shade': String((carousel.shade ?? 30) / 100) }"
         aria-roledescription="carousel"
-        @mouseenter="paused = true"
+        @mouseenter="paused = carousel.pause_on_hover !== false"
         @mouseleave="paused = false"
         @touchstart.passive="touchX = $event.touches[0]?.clientX ?? null"
         @touchend="onTouchEnd"
     >
-        <div v-for="(slide, i) in slides" :key="slide.id" class="sf-carousel-slide" :class="{ 'is-active': i === index }" :aria-hidden="i !== index">
-            <img :src="slide.image_url!" :alt="slide.title" class="h-full w-full object-cover" :loading="i === 0 ? 'eager' : 'lazy'" />
+        <div v-for="(slide, i) in slides" :key="slide.id" class="sf-carousel-slide" :class="slideState(i)" :aria-hidden="i !== index">
+            <picture>
+                <source v-if="slide.mobile_image_url" media="(max-width: 40rem)" :srcset="slide.mobile_image_url" />
+                <img :src="slide.image_url!" :alt="slide.title" class="h-full w-full object-cover" :loading="i === 0 ? 'eager' : 'lazy'" />
+            </picture>
             <div class="sf-carousel-shade"></div>
 
             <template v-if="slide.link && !preview">
@@ -76,9 +112,9 @@ const isInternal = (link: string) => link.startsWith('/') && !link.startsWith('/
                 <a v-else :href="slide.link" class="absolute inset-0 z-[1]" :aria-label="slide.title || 'فتح'" :tabindex="i === index ? 0 : -1"></a>
             </template>
 
-            <div v-if="slide.title || slide.subtitle || slide.button" class="pointer-events-none absolute inset-x-0 bottom-0 z-[2] px-6 pb-10 sm:px-10 sm:pb-12">
-                <h2 v-if="slide.title" class="max-w-3xl text-xl font-extrabold leading-tight drop-shadow sm:text-3xl">{{ slide.title }}</h2>
-                <p v-if="slide.subtitle" class="mt-1.5 max-w-2xl text-sm opacity-90 drop-shadow sm:text-base">{{ slide.subtitle }}</p>
+            <div v-if="slide.title || slide.subtitle || slide.button" class="pointer-events-none absolute inset-x-0 z-[2] px-6 sm:px-10" :class="textBox">
+                <h2 v-if="slide.title" class="max-w-3xl text-xl font-extrabold leading-tight drop-shadow sm:text-3xl" :class="textInner">{{ slide.title }}</h2>
+                <p v-if="slide.subtitle" class="mt-1.5 max-w-2xl text-sm opacity-90 drop-shadow sm:text-base" :class="textInner">{{ slide.subtitle }}</p>
                 <span v-if="slide.button" class="sf-btn mt-3 inline-block rounded-xl px-5 py-2 text-xs font-bold">{{ slide.button }}</span>
             </div>
         </div>
@@ -87,7 +123,9 @@ const isInternal = (link: string) => link.startsWith('/') && !link.startsWith('/
             <template v-if="carousel.arrows">
                 <button
                     type="button"
-                    class="absolute right-3 top-1/2 z-[3] flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur hover:bg-black/60"
+                    class="absolute right-3 top-1/2 z-[3] flex size-9 -translate-y-1/2 items-center justify-center text-white transition disabled:opacity-30"
+                    :class="arrowClass"
+                    :disabled="atStart"
                     aria-label="السابق"
                     @click="go(index - 1)"
                 >
@@ -95,7 +133,9 @@ const isInternal = (link: string) => link.startsWith('/') && !link.startsWith('/
                 </button>
                 <button
                     type="button"
-                    class="absolute left-3 top-1/2 z-[3] flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur hover:bg-black/60"
+                    class="absolute left-3 top-1/2 z-[3] flex size-9 -translate-y-1/2 items-center justify-center text-white transition disabled:opacity-30"
+                    :class="arrowClass"
+                    :disabled="atEnd"
                     aria-label="التالي"
                     @click="go(index + 1)"
                 >
@@ -103,16 +143,23 @@ const isInternal = (link: string) => link.startsWith('/') && !link.startsWith('/
                 </button>
             </template>
 
-            <div v-if="carousel.dots" class="absolute inset-x-0 bottom-3 z-[3] flex justify-center gap-1.5">
+            <div v-if="carousel.dots" class="absolute inset-x-0 bottom-3 z-[3] flex items-center justify-center gap-1.5">
                 <button
                     v-for="(slide, i) in slides"
                     :key="slide.id"
                     type="button"
-                    class="h-2 rounded-full bg-white transition-all"
-                    :class="i === index ? 'w-6 opacity-100' : 'w-2 opacity-50 hover:opacity-80'"
                     :aria-label="`الشريحة ${i + 1}`"
+                    :class="[
+                        carousel.dot_style === 'numbers'
+                            ? ['flex size-6 items-center justify-center rounded-full text-[11px] font-bold', i === index ? 'bg-white text-k-900' : 'bg-black/40 text-white hover:bg-black/60']
+                            : carousel.dot_style === 'dashes'
+                              ? ['h-1 rounded-sm bg-white transition-all', i === index ? 'w-10 opacity-100' : 'w-6 opacity-50 hover:opacity-80']
+                              : ['h-2 rounded-full bg-white transition-all', i === index ? 'w-6 opacity-100' : 'w-2 opacity-50 hover:opacity-80'],
+                    ]"
                     @click="go(i)"
-                ></button>
+                >
+                    <template v-if="carousel.dot_style === 'numbers'">{{ i + 1 }}</template>
+                </button>
             </div>
         </template>
     </section>

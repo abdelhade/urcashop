@@ -85,6 +85,18 @@ final class StorefrontConfig
 
     public const MAX_SLIDES = 8;
 
+    public const CAROUSEL_TRANSITIONS = ['fade' => 'تلاشي', 'slide' => 'انزلاق', 'zoom' => 'تكبير', 'none' => 'بدون حركة'];
+
+    public const CAROUSEL_TEXT_POSITIONS = ['bottom' => 'أسفل', 'center' => 'المنتصف', 'top' => 'أعلى'];
+
+    public const CAROUSEL_RADII = ['theme' => 'حسب الثيم', 'none' => 'بدون', 'md' => 'متوسطة', 'xl' => 'كبيرة'];
+
+    public const CAROUSEL_ARROW_STYLES = ['circle' => 'دائرية', 'square' => 'مربعة', 'minimal' => 'بسيطة'];
+
+    public const CAROUSEL_DOT_STYLES = ['dots' => 'نقاط', 'dashes' => 'شرطات', 'numbers' => 'أرقام'];
+
+    public const CAROUSEL_MAX_SHADE = 80;
+
     public const FOOTER_STYLES = ['surface' => 'سادة', 'dark' => 'داكن', 'primary' => 'بلون المتجر'];
 
     /** Home sections that list products, in display order. */
@@ -165,6 +177,16 @@ final class StorefrontConfig
                     'arrows' => true,
                     'dots' => true,
                     'height' => 'normal',
+                    'transition' => 'fade',
+                    'speed' => 'normal',
+                    'loop' => true,
+                    'pause_on_hover' => true,
+                    'text_position' => 'bottom',
+                    'text_align' => 'start',
+                    'shade' => 30,
+                    'radius' => 'theme',
+                    'arrow_style' => 'circle',
+                    'dot_style' => 'dots',
                     'slides' => [],
                 ],
                 'hero' => [
@@ -210,6 +232,28 @@ final class StorefrontConfig
                 'new_arrivals' => $section(false),
             ],
         ];
+    }
+
+    /**
+     * Slides that are switched on and inside their start/end dates (inclusive, store timezone).
+     *
+     * @param  array<int, array<string, mixed>>  $slides
+     * @return array<int, array<string, mixed>>
+     */
+    public static function liveSlides(array $slides, ?string $today = null): array
+    {
+        $today ??= now()->toDateString();
+
+        return array_values(array_filter($slides, function ($slide) use ($today) {
+            if (! is_array($slide) || ($slide['enabled'] ?? true) === false) {
+                return false;
+            }
+
+            $starts = $slide['starts_at'] ?? null;
+            $ends = $slide['ends_at'] ?? null;
+
+            return (blank($starts) || $starts <= $today) && (blank($ends) || $ends >= $today);
+        }));
     }
 
     /**

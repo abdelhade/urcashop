@@ -34,6 +34,12 @@ class StorefrontController extends Controller
         $categorySlug = (string) $request->query('category', '');
         $search = trim((string) $request->query('q', ''));
         $settings = StoreSetting::current();
+
+        // Visitors only get slides that are switched on and inside their dates.
+        $config = $settings->storefront;
+        $config['home']['carousel']['slides'] = StorefrontConfig::liveSlides($config['home']['carousel']['slides']);
+        $settings->storefront = $config;
+
         $home = $settings->storefront['home'];
 
         $categories = fn () => Category::query()
