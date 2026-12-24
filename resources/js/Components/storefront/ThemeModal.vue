@@ -33,24 +33,32 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                     <button type="button" class="rounded-md px-2 py-1 text-lg leading-none text-k-400 hover:bg-k-100 hover:text-k-800" aria-label="إغلاق" @click="emit('close')">×</button>
                 </div>
 
-                <div class="grid gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <button
-                        v-for="(label, key) in themes"
-                        :key="key"
-                        type="button"
-                        class="overflow-hidden rounded-lg border-2 text-start transition hover:-translate-y-0.5 hover:shadow-md"
-                        :class="current === key ? 'border-c-500 bg-c-50' : 'border-k-200 hover:border-c-500'"
-                        @click="emit('select', key)"
-                    >
-                        <StorefrontPreview :config="{ ...config, theme: key }" :primary="primary" :store-name="storeName" :dark="dark" motif="classic" compact />
-                        <div class="px-3 py-2">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-xs font-extrabold text-k-900">{{ label }}</span>
-                                <span v-if="current === key" class="ms-auto text-[13px] font-bold text-c-700">الحالي ✓</span>
+                <div class="min-h-0 flex-1 overflow-y-auto p-4">
+                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <button
+                            v-for="(label, key) in themes"
+                            :key="key"
+                            type="button"
+                            class="flex flex-col overflow-hidden rounded-lg border-2 text-start transition hover:-translate-y-0.5 hover:shadow-md"
+                            :class="current === key ? 'border-c-500 bg-c-50' : 'border-k-200 hover:border-c-500'"
+                            @click="emit('select', key)"
+                        >
+                            <StorefrontPreview
+                                :config="{ ...config, theme: key, design: { ...config.design, radius: 'theme' } }"
+                                :primary="primary"
+                                :store-name="storeName"
+                                :dark="dark"
+                                compact
+                            />
+                            <div class="px-3 py-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-extrabold text-k-900">{{ label }}</span>
+                                    <span v-if="current === key" class="ms-auto text-[13px] font-bold text-c-700">الحالي ✓</span>
+                                </div>
+                                <div class="mt-0.5 text-[13px] text-k-500">{{ THEME_INFO[key] }}</div>
                             </div>
-                            <div class="mt-0.5 text-[13px] text-k-500">{{ THEME_INFO[key] }}</div>
-                        </div>
-                    </button>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

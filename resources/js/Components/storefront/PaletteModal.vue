@@ -27,25 +27,27 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                     <button type="button" class="rounded-md px-2 py-1 text-lg leading-none text-k-400 hover:bg-k-100 hover:text-k-800" aria-label="إغلاق" @click="emit('close')">×</button>
                 </div>
 
-                <div class="grid gap-2.5 overflow-y-auto p-4 sm:grid-cols-2 md:grid-cols-3">
-                    <button
-                        v-for="p in PALETTES"
-                        :key="p.name"
-                        type="button"
-                        class="overflow-hidden rounded-lg border-2 text-start transition hover:-translate-y-0.5 hover:shadow-md"
-                        :class="isCurrent(p) ? 'border-c-500' : 'border-k-200'"
-                        @click="emit('select', p)"
-                    >
-                        <div class="flex h-14">
-                            <span class="flex flex-[3] items-center justify-center text-[13px] font-bold" :style="{ backgroundColor: p.primary, color: onColor(p.primary) }">أساسي</span>
-                            <span class="flex flex-[2] items-center justify-center text-[13px] font-bold" :style="{ backgroundColor: p.accent, color: onColor(p.accent) }">تمييز</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 px-2.5 py-2">
-                            <span class="text-xs font-extrabold text-k-900">{{ p.name }}</span>
-                            <span v-if="isCurrent(p)" class="text-[13px] font-bold text-c-700">الحالي ✓</span>
-                            <span v-else class="font-mono text-[12px] text-k-400" dir="ltr">{{ p.primary }}</span>
-                        </div>
-                    </button>
+                <div class="min-h-0 flex-1 overflow-y-auto p-4">
+                    <div class="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                        <button
+                            v-for="p in PALETTES"
+                            :key="p.name"
+                            type="button"
+                            class="overflow-hidden rounded-lg border-2 text-start transition hover:-translate-y-0.5 hover:shadow-md"
+                            :class="isCurrent(p) ? 'border-c-500' : 'border-k-200'"
+                            @click="emit('select', p)"
+                        >
+                            <div class="flex h-14">
+                                <span class="flex flex-[3] items-center justify-center text-[13px] font-bold" :style="{ backgroundColor: p.primary, color: onColor(p.primary) }">أساسي</span>
+                                <span class="flex flex-[2] items-center justify-center text-[13px] font-bold" :style="{ backgroundColor: p.accent, color: onColor(p.accent) }">تمييز</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 px-2.5 py-2">
+                                <span class="text-xs font-extrabold text-k-900">{{ p.name }}</span>
+                                <span v-if="isCurrent(p)" class="text-[13px] font-bold text-c-700">الحالي ✓</span>
+                                <span v-else class="font-mono text-[12px] text-k-400" dir="ltr">{{ p.primary }}</span>
+                            </div>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

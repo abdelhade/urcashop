@@ -24,7 +24,6 @@ import {
     storefrontRootClass,
     type StorefrontThemeName,
     storefrontVars,
-    THEME_INFO,
 } from '@/composables/useStorefrontTheme';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
@@ -345,23 +344,11 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                 <div :class="groupTitleCls">الثيم</div>
                                 <button
                                     type="button"
-                                    class="flex w-full items-center gap-3 rounded-lg border-2 border-k-200 p-2 text-start transition hover:border-c-500"
+                                    class="inline-flex items-center gap-2 rounded-md border border-k-200 bg-surface px-3.5 py-2 text-xs font-bold text-k-800 hover:bg-k-100"
                                     @click="themesOpen = true"
                                 >
-                                    <StorefrontPreview
-                                        :config="config"
-                                        :primary="form.primary_color"
-                                        :store-name="storeName"
-                                        :dark="previewDark"
-                                        motif="classic"
-                                        compact
-                                        class="w-40 shrink-0"
-                                    />
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block text-xs font-extrabold text-k-900">{{ themes[form.theme] }}</span>
-                                        <span class="mt-0.5 block text-[13px] text-k-500">{{ THEME_INFO[form.theme] }}</span>
-                                    </span>
-                                    <span class="shrink-0 rounded-md border border-k-200 bg-k-50 px-2.5 py-1 text-[13px] font-bold text-k-700">تغيير الثيم</span>
+                                    <span>اختيار الثيم</span>
+                                    <span class="rounded bg-c-50 px-2 py-0.5 text-[12px] font-extrabold text-c-700">{{ themes[form.theme] }}</span>
                                 </button>
                                 <p v-if="form.errors.theme" :class="errCls">{{ form.errors.theme }}</p>
                             </div>

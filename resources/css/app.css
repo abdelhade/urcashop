@@ -775,6 +775,14 @@
     min-height: 22rem;
 }
 
+.sf-root.sf-compact .sf-hero {
+    padding-block: 0.75rem;
+}
+
+.sf-root.sf-compact .sf-hero.sf-hero-image {
+    min-height: 5.25rem;
+}
+
 .sf-root.sf-heroalign-center .sf-hero {
     text-align: center;
 }

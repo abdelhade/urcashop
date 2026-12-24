@@ -21,7 +21,11 @@ const props = defineProps<{
     compact?: boolean;
 }>();
 
-const rootClass = computed(() => [...storefrontRootClass(props.config, props.dark), 'sf-preview']);
+const rootClass = computed(() => [
+    ...storefrontRootClass(props.config, props.dark),
+    'sf-preview',
+    ...(props.compact ? ['sf-compact'] : []),
+]);
 const carousel = computed(() => props.config.home.carousel);
 const hasCarousel = computed(() => !props.motif && carousel.value.enabled && carousel.value.slides.some((s) => s.image_url));
 const rootStyle = computed(() => storefrontVars(props.primary, props.config, props.dark));
@@ -56,16 +60,20 @@ const headerClass = computed(() =>
 <template>
     <div class="flex flex-col overflow-hidden rounded-xl bg-k-50 text-k-900" :class="rootClass" :style="rootStyle">
         <template v-if="compact">
-            <div class="space-y-2 p-3">
-                <div v-if="motif && banner" class="sf-hero sf-hero-image rounded-xl px-3 py-4" :style="heroImageStyle(banner)">
-                    <div class="text-sm font-extrabold">{{ storeName }}</div>
-                    <div class="text-[13px] opacity-85">تسوّق أحدث المنتجات</div>
+            <div class="space-y-2.5 p-3">
+                <div
+                    class="sf-hero rounded-xl px-3 py-3"
+                    :class="motif && banner ? 'sf-hero-image' : ''"
+                    :style="motif && banner ? heroImageStyle(banner) : undefined"
+                >
+                    <div class="truncate text-xs font-extrabold">{{ storeName }}</div>
+                    <p class="truncate text-[12px] opacity-85">تسوّق أحدث المنتجات</p>
                 </div>
                 <div class="grid grid-cols-2 items-end gap-2">
-                    <ProductCard :product="sample[0]!" currency="ج.م" preview />
-                    <div class="space-y-2 pb-1">
-                        <div class="sf-btn rounded-xl px-3 py-2 text-center text-xs font-bold">إضافة للسلة</div>
-                        <div class="rounded-xl border border-k-200 bg-surface px-3 py-2 text-center text-xs font-bold text-k-700">ثانوي</div>
+                    <ProductCard :product="sample[0]!" currency="ج.م" preview compact />
+                    <div class="space-y-1.5 pb-0.5">
+                        <div class="sf-btn rounded-xl px-2.5 py-1.5 text-center text-[12px] font-bold">إضافة للسلة</div>
+                        <div class="rounded-xl border border-k-200 bg-surface px-2.5 py-1.5 text-center text-[12px] font-bold text-k-700">ثانوي</div>
                     </div>
                 </div>
             </div>

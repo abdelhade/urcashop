@@ -19,6 +19,8 @@ const props = defineProps<{
     badge?: string;
     /** Non-navigating card used by the dashboard preview. */
     preview?: boolean;
+    /** Tighter spacing for small theme / preset preview tiles. */
+    compact?: boolean;
 }>();
 
 const first = computed(() => props.product.variants[0]);
@@ -44,20 +46,20 @@ const discount = computed(() => {
                 {{ product.name }}
             </div>
 
-            <span v-if="soldOut" class="absolute end-3 top-3 rounded-full bg-m-600 px-2.5 py-1 text-[13px] font-bold text-white">نفد المخزون</span>
-            <span v-else-if="discount" class="sf-badge absolute end-3 top-3 rounded-full px-2.5 py-1 text-[13px] font-bold">-{{ discount }}%</span>
-            <span v-else-if="badge" class="sf-badge absolute end-3 top-3 rounded-full px-2.5 py-1 text-[13px] font-bold">{{ badge }}</span>
+            <span v-if="soldOut" class="absolute rounded-full bg-m-600 font-bold text-white" :class="compact ? 'end-1.5 top-1.5 px-1.5 py-0.5 text-[10px]' : 'end-3 top-3 px-2.5 py-1 text-[13px]'">نفد المخزون</span>
+            <span v-else-if="discount" class="sf-badge absolute rounded-full font-bold" :class="compact ? 'end-1.5 top-1.5 px-1.5 py-0.5 text-[10px]' : 'end-3 top-3 px-2.5 py-1 text-[13px]'">-{{ discount }}%</span>
+            <span v-else-if="badge" class="sf-badge absolute rounded-full font-bold" :class="compact ? 'end-1.5 top-1.5 px-1.5 py-0.5 text-[10px]' : 'end-3 top-3 px-2.5 py-1 text-[13px]'">{{ badge }}</span>
         </div>
 
-        <div class="flex flex-1 flex-col justify-between space-y-2 p-4">
+        <div class="flex flex-1 flex-col justify-between" :class="compact ? 'space-y-1 p-2' : 'space-y-2 p-4'">
             <div>
-                <div v-if="product.category" class="sf-card-cat text-[13px] font-semibold text-k-400">{{ product.category.name }}</div>
-                <h3 class="line-clamp-2 text-sm font-extrabold text-k-900 transition group-hover:text-c-600">{{ product.name }}</h3>
+                <div v-if="product.category" class="sf-card-cat font-semibold text-k-400" :class="compact ? 'text-[10px]' : 'text-[13px]'">{{ product.category.name }}</div>
+                <h3 class="line-clamp-2 font-extrabold text-k-900 transition group-hover:text-c-600" :class="compact ? 'text-[11px] leading-snug' : 'text-sm'">{{ product.name }}</h3>
             </div>
 
-            <div class="flex items-baseline gap-2 pt-1">
-                <span class="text-base font-extrabold text-k-900">{{ first?.price }} {{ currency }}</span>
-                <span v-if="first?.compare_at_price" class="sf-card-compare text-xs text-k-400 line-through">{{ first.compare_at_price }}</span>
+            <div class="flex flex-wrap items-baseline gap-1.5 pt-0.5">
+                <span class="font-extrabold text-k-900" :class="compact ? 'text-xs' : 'text-base'">{{ first?.price }} {{ currency }}</span>
+                <span v-if="first?.compare_at_price" class="sf-card-compare text-k-400 line-through" :class="compact ? 'text-[10px]' : 'text-xs'">{{ first.compare_at_price }}</span>
             </div>
         </div>
     </component>
