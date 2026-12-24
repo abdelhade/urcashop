@@ -79,7 +79,14 @@ class StoreSetting extends Model
                 $raw = $attributes['storefront'] ?? $value;
                 $decoded = is_string($raw) ? json_decode($raw, true) : null;
 
-                $config = StorefrontConfig::merge(is_array($decoded) ? $decoded : null);
+                $decoded = is_array($decoded) ? $decoded : [];
+
+                // Before hero backgrounds existed an uploaded banner was always shown; keep that for those stores.
+                if (! isset($decoded['home']['hero']['background']) && ! empty($attributes['banner_path'])) {
+                    $decoded['home']['hero']['background'] = 'image';
+                }
+
+                $config = StorefrontConfig::merge($decoded ?: null);
 
                 // Slides keep only the stored path; the browser needs a public URL.
                 $config['home']['carousel']['slides'] = array_map(

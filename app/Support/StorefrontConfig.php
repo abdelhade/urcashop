@@ -58,6 +58,10 @@ final class StorefrontConfig
 
     public const HERO_HEIGHTS = ['compact' => 'صغير', 'normal' => 'متوسط', 'tall' => 'كبير'];
 
+    public const HERO_BACKGROUNDS = ['solid' => 'لون واحد', 'gradient' => 'تدرج', 'image' => 'صورة'];
+
+    public const GRADIENT_DIRECTIONS = ['diagonal' => 'مائل', 'horizontal' => 'أفقي', 'vertical' => 'رأسي'];
+
     public const HERO_ALIGNS = ['start' => 'بداية السطر', 'center' => 'في المنتصف'];
 
     public const TITLE_STYLES = ['bar' => 'شريط ملوّن', 'plain' => 'سادة', 'underline' => 'خط سفلي', 'center' => 'منتصف بخطوط جانبية'];
@@ -163,7 +167,16 @@ final class StorefrontConfig
                     'height' => 'normal',
                     'slides' => [],
                 ],
-                'hero' => ['enabled' => true, 'title' => '', 'subtitle' => '', 'overlay' => true],
+                'hero' => [
+                    'enabled' => true,
+                    'title' => '',
+                    'subtitle' => '',
+                    'overlay' => true,
+                    // solid = the theme's own look in the store's primary color.
+                    'background' => 'solid',
+                    // Empty colors follow the store's primary and accent colors.
+                    'gradient' => ['from' => null, 'to' => null, 'direction' => 'diagonal'],
+                ],
                 'categories' => ['enabled' => true],
                 'sections' => [
                     'best_sellers' => $section(false),

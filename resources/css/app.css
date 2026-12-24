@@ -698,6 +698,16 @@
     color: inherit;
 }
 
+/* Merchant-chosen gradient: wins over each theme's own hero background. */
+.sf-root .sf-hero.sf-hero-gradient {
+    background: var(--sf-hero-gradient);
+    color: var(--sf-hero-ink, #ffffff);
+}
+
+.sf-root .sf-hero.sf-hero-gradient p {
+    color: inherit;
+}
+
 /* ==========================================================================
  * Layout, cards, footer, motion and carousel options.
  * Each option is a class on `.sf-root` (see storefrontRootClass), so the live

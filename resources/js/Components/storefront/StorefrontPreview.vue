@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { bannerArt, MOTIFS, PRODUCT_NAMES, productArt } from '@/composables/sampleArt';
-import { heroImageStyle, loadFont, type StorefrontConfig, storefrontRootClass, storefrontVars } from '@/composables/useStorefrontTheme';
+import { heroBackground, heroImageStyle, loadFont, type StorefrontConfig, storefrontRootClass, storefrontVars } from '@/composables/useStorefrontTheme';
 import HomeCarousel from './HomeCarousel.vue';
 import ProductCard, { type CardProduct } from './ProductCard.vue';
 
@@ -50,6 +50,12 @@ const sample = computed<CardProduct[]>(() =>
 const banner = computed(() => props.bannerUrl ?? (props.motif ? bannerArt(art.value.banner, props.primary, accent.value) : null));
 
 const hero = computed(() => props.config.home.hero);
+/** Sample artwork (preset tiles) always shows its banner; the store's own preview follows the chosen hero background. */
+const heroBg = computed(() =>
+    props.motif && banner.value
+        ? { classes: ['sf-hero-image', hero.value.overlay ? '' : 'sf-hero-clear'], style: heroImageStyle(banner.value) }
+        : heroBackground(hero.value, props.primary, accent.value, props.bannerUrl),
+);
 const header = computed(() => props.config.header);
 const announcement = computed(() => props.config.home.announcement?.trim());
 const headerClass = computed(() =>
@@ -97,8 +103,8 @@ const headerClass = computed(() =>
                 <div
                     v-if="hero.enabled"
                     class="sf-hero rounded-2xl p-4"
-                    :class="banner ? ['sf-hero-image', hero.overlay ? '' : 'sf-hero-clear'] : []"
-                    :style="heroImageStyle(banner)"
+                    :class="heroBg.classes"
+                    :style="heroBg.style"
                 >
                     <div class="text-base font-extrabold">{{ hero.title || storeName }}</div>
                     <p class="mt-0.5 text-[13px] opacity-85">{{ hero.subtitle || 'تصفح أحدث المنتجات' }}</p>

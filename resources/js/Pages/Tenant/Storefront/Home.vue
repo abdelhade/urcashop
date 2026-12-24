@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import HomeCarousel from '@/Components/storefront/HomeCarousel.vue';
 import ProductCard, { type CardProduct } from '@/Components/storefront/ProductCard.vue';
 import ProductSection from '@/Components/storefront/ProductSection.vue';
-import { heroImageStyle, type StorefrontConfig } from '@/composables/useStorefrontTheme';
+import { heroBackground, type StorefrontConfig } from '@/composables/useStorefrontTheme';
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 
 const props = defineProps<{
@@ -44,6 +44,10 @@ const hero = computed(() => ({
     subtitle: home.value.hero.subtitle || props.storeSettings.tagline || 'تصفح أحدث المنتجات المتوفرة لدينا مع تحديث لحظي للمخزون والأسعار.',
 }));
 
+const heroBg = computed(() =>
+    heroBackground(home.value.hero, props.storeSettings.primary_color, props.storeSettings.storefront.colors.accent, props.storeSettings.banner_url),
+);
+
 const showGrid = computed(() => filtered.value || home.value.all_products.enabled || props.sections.length === 0);
 
 const badges: Record<string, string> = {
@@ -70,8 +74,8 @@ function selectCategory(event: Event) {
         <section
             v-if="home.hero.enabled"
             class="sf-hero sf-reveal mb-8 rounded-3xl p-8 sm:p-10"
-            :class="storeSettings.banner_url ? ['sf-hero-image', home.hero.overlay ? '' : 'sf-hero-clear'] : []"
-            :style="heroImageStyle(storeSettings.banner_url)"
+            :class="heroBg.classes"
+            :style="heroBg.style"
         >
             <h1 class="text-2xl font-extrabold sm:text-4xl">{{ hero.title }}</h1>
             <p class="mt-2 max-w-2xl text-sm opacity-85 sm:text-base">{{ hero.subtitle }}</p>

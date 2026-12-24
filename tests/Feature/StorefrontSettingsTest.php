@@ -58,6 +58,39 @@ class StorefrontSettingsTest extends TestCase
         $this->assertSame('glass', json_decode($fresh->toJson(), true)['storefront']['theme']);
     }
 
+    public function test_hero_background_defaults_to_solid_and_saves_a_gradient(): void
+    {
+        $this->assertSame('solid', StoreSetting::current()->storefront['home']['hero']['background']);
+
+        $payload = $this->payload();
+        $payload['home']['hero']['background'] = 'gradient';
+        $payload['home']['hero']['gradient'] = ['from' => '#FF5500', 'to' => null, 'direction' => 'vertical'];
+        $this->save($payload);
+
+        $hero = StoreSetting::current()->fresh()->storefront['home']['hero'];
+        $this->assertSame('gradient', $hero['background']);
+        $this->assertSame(['from' => '#ff5500', 'to' => null, 'direction' => 'vertical'], $hero['gradient']);
+
+        $bad = $this->payload();
+        $bad['home']['hero']['background'] = 'video';
+        $this->assertValidationFails($bad, 'home.hero.background');
+
+        $badColor = $this->payload();
+        $badColor['home']['hero']['gradient']['from'] = 'red';
+        $this->assertValidationFails($badColor, 'home.hero.gradient.from');
+    }
+
+    public function test_stores_with_an_uploaded_banner_keep_showing_it_until_a_background_is_chosen(): void
+    {
+        $settings = StoreSetting::current();
+        $settings->update(['banner_path' => 'banners/old.jpg']);
+
+        $this->assertSame('image', $settings->fresh()->storefront['home']['hero']['background']);
+
+        $settings->update(['storefront' => ['home' => ['hero' => ['background' => 'solid']]]]);
+        $this->assertSame('solid', StoreSetting::current()->fresh()->storefront['home']['hero']['background']);
+    }
+
     public function test_settings_page_saves_a_validated_and_normalized_tree(): void
     {
         $payload = $this->payload(['theme' => 'brutal', 'color_mode' => 'dark', 'primary_color' => '#FF5500']);

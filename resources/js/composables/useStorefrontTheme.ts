@@ -7,6 +7,8 @@ export type Density = 'compact' | 'comfortable' | 'spacious';
 export type ButtonStyle = 'solid' | 'outline' | 'soft';
 export type ButtonShape = 'theme' | 'square' | 'rounded' | 'pill';
 export type HeaderStyle = 'surface' | 'transparent' | 'primary';
+export type HeroBackground = 'solid' | 'gradient' | 'image';
+export type GradientDirection = 'diagonal' | 'horizontal' | 'vertical';
 
 export interface SectionConfig {
     enabled: boolean;
@@ -137,7 +139,14 @@ export interface StorefrontConfig {
     home: {
         announcement: string;
         carousel: CarouselConfig;
-        hero: { enabled: boolean; title: string; subtitle: string; overlay: boolean };
+        hero: {
+            enabled: boolean;
+            title: string;
+            subtitle: string;
+            overlay: boolean;
+            background: HeroBackground;
+            gradient: { from: string | null; to: string | null; direction: GradientDirection };
+        };
         categories: { enabled: boolean };
         sections: Record<'best_sellers' | 'most_visited' | 'new_arrivals' | 'on_sale', SectionConfig>;
         all_products: { enabled: boolean; per_page: number };
@@ -346,6 +355,49 @@ export function storefrontRootClass(config: StorefrontConfig, dark = false): str
 /** Inline style of the hero block when a banner image is set. */
 export function heroImageStyle(url: string | null | undefined): Record<string, string> {
     return url ? { '--sf-hero-image': `url(${JSON.stringify(url)})` } : {};
+}
+
+const GRADIENT_ANGLES: Record<GradientDirection, string> = { diagonal: '135deg', horizontal: '90deg', vertical: '180deg' };
+
+/** Average of two #rrggbb colors, used to pick readable text over a gradient. */
+function midColor(a: string, b: string): string {
+    const parse = (hex: string) => {
+        const n = Number.parseInt(hex.replace('#', ''), 16);
+        return Number.isNaN(n) ? [255, 255, 255] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const [pa, pb] = [parse(a), parse(b)];
+
+    return `#${pa.map((c, i) => Math.round((c + pb[i]!) / 2).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Classes and inline style of the home hero for the chosen background.
+ * "solid" (and "image" without an uploaded banner) leaves the theme's own hero look untouched.
+ */
+export function heroBackground(
+    hero: StorefrontConfig['home']['hero'],
+    primary: string,
+    accent: string,
+    bannerUrl: string | null | undefined,
+): { classes: string[]; style: Record<string, string> } {
+    if (hero.background === 'image' && bannerUrl) {
+        return { classes: ['sf-hero-image', hero.overlay ? '' : 'sf-hero-clear'], style: heroImageStyle(bannerUrl) };
+    }
+
+    if (hero.background === 'gradient') {
+        const from = hero.gradient.from || primary;
+        const to = hero.gradient.to || accent || DEFAULT_ACCENT;
+
+        return {
+            classes: ['sf-hero-gradient'],
+            style: {
+                '--sf-hero-gradient': `linear-gradient(${GRADIENT_ANGLES[hero.gradient.direction] ?? '135deg'}, ${from}, ${to})`,
+                '--sf-hero-ink': onColor(midColor(from, to)),
+            },
+        };
+    }
+
+    return { classes: [], style: {} };
 }
 
 export interface Preset {

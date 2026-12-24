@@ -18,6 +18,7 @@ import {
     FONT_FAMILIES,
     type FontKey,
     loadFont,
+    PALETTES,
     type Preset,
     type SectionConfig,
     type StorefrontConfig,
@@ -49,6 +50,8 @@ const props = defineProps<{
         columns: number[];
         heroHeights: Record<string, string>;
         heroAligns: Record<string, string>;
+        heroBackgrounds: Record<string, string>;
+        gradientDirections: Record<string, string>;
         titleStyles: Record<string, string>;
         imageRatios: Record<string, string>;
         cardStyles: Record<string, string>;
@@ -94,7 +97,7 @@ const tabDefs: { key: string; label: string; matchers: ErrorMatcher[] }[] = [
     { key: 'design', label: 'التصميم', matchers: ['design'] },
     { key: 'motion', label: 'الحركة', matchers: ['motion'] },
     { key: 'layout', label: 'التخطيط والبطاقات', matchers: ['layout', 'cards'] },
-    { key: 'brand', label: 'الهيدر والصور', matchers: ['header', 'home.hero.overlay'] },
+    { key: 'brand', label: 'الهيدر والصور', matchers: ['header'] },
     { key: 'extras', label: 'الفوتر والإضافات', matchers: ['footer', 'extras'] },
     { key: 'home', label: 'الصفحة الرئيسية', matchers: ['home'] },
     { key: 'product', label: 'صفحة المنتج', matchers: ['product', 'product_page'] },
@@ -116,6 +119,11 @@ const themesOpen = ref(false);
 function selectTheme(theme: StorefrontThemeName) {
     form.theme = theme;
     themesOpen.value = false;
+}
+
+function applyGradient(palette: ColorPalette) {
+    form.home.hero.gradient.from = palette.primary;
+    form.home.hero.gradient.to = palette.accent;
 }
 
 function applyPalette(palette: ColorPalette) {
@@ -638,24 +646,7 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                     @upload="uploadMedia('logo', $event)"
                                     @remove="removeMedia('logo')"
                                 />
-                                <ImageUploader
-                                    label="صورة البانر"
-                                    hint="مقاس مقترح 1600×600، حتى 8 ميجابايت. تظهر خلف عنوان الصفحة الرئيسية."
-                                    wide
-                                    :url="media.banner"
-                                    :busy="uploading === 'banner'"
-                                    :error="mediaError.banner"
-                                    @upload="uploadMedia('banner', $event)"
-                                    @remove="removeMedia('banner')"
-                                />
-                                <label :class="rowCls">
-                                    <span>
-                                        <span class="block text-xs font-extrabold text-k-900">تظليل صورة البانر</span>
-                                        <span class="block text-[13px] text-k-500">طبقة داكنة خفيفة لتوضيح النص فوق الصورة.</span>
-                                    </span>
-                                    <input v-model="form.home.hero.overlay" type="checkbox" :class="checkCls" />
-                                </label>
-                                <p class="text-[13px] text-k-400">رفع الصور وحذفها يتم فورًا ولا يحتاج زر الحفظ.</p>
+                                <p class="text-[13px] text-k-400">رفع الصور وحذفها يتم فورًا ولا يحتاج زر الحفظ. صورة البانر الرئيسي في تبويب «الصفحة الرئيسية».</p>
                             </div>
 
                             <div class="space-y-2.5">
@@ -784,6 +775,62 @@ function sectionOf(group: Record<string, SectionConfig>, key: string): SectionCo
                                         <input v-model="form.home.hero.subtitle" type="text" maxlength="255" placeholder="الشعار المكتوب في إعدادات المتجر" :class="inputCls" />
                                         <p v-if="err('home.hero.subtitle')" :class="errCls">{{ err('home.hero.subtitle') }}</p>
                                     </div>
+                                </div>
+                                <div v-if="form.home.hero.enabled" class="space-y-3 rounded-lg border border-k-200 p-3">
+                                    <div>
+                                        <label :class="labelCls">خلفية البانر</label>
+                                        <OptionPills v-model="form.home.hero.background" :options="options.heroBackgrounds" name="hero_background" />
+                                        <p v-if="err('home.hero.background')" :class="errCls">{{ err('home.hero.background') }}</p>
+                                    </div>
+
+                                    <p v-if="form.home.hero.background === 'solid'" class="text-[13px] text-k-400">لون واحد حسب الثيم واللون الأساسي للمتجر.</p>
+
+                                    <template v-else-if="form.home.hero.background === 'gradient'">
+                                        <div class="flex flex-wrap gap-5">
+                                            <ColorField v-model="form.home.hero.gradient.from" label="من" :fallback="form.primary_color" nullable :error="err('home.hero.gradient.from')" />
+                                            <ColorField v-model="form.home.hero.gradient.to" label="إلى" :fallback="form.colors.accent" nullable :error="err('home.hero.gradient.to')" />
+                                        </div>
+                                        <p class="text-[13px] text-k-400">اترك اللون «تلقائي» ليتبع اللون الأساسي (من) ولون التمييز (إلى).</p>
+                                        <div>
+                                            <label :class="labelCls">اتجاه التدرج</label>
+                                            <OptionPills v-model="form.home.hero.gradient.direction" :options="options.gradientDirections" name="hero_gradient_direction" />
+                                        </div>
+                                        <div>
+                                            <label :class="labelCls">تدرجات جاهزة</label>
+                                            <div class="flex flex-wrap gap-2">
+                                                <button
+                                                    v-for="p in PALETTES"
+                                                    :key="p.name"
+                                                    type="button"
+                                                    :title="p.name"
+                                                    class="h-8 w-14 rounded-md border border-k-200 transition hover:scale-105"
+                                                    :style="{ background: `linear-gradient(135deg, ${p.primary}, ${p.accent})` }"
+                                                    @click="applyGradient(p)"
+                                                ></button>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <template v-else>
+                                        <ImageUploader
+                                            label="صورة البانر"
+                                            hint="مقاس مقترح 1600×600، حتى 8 ميجابايت. تظهر خلف عنوان الصفحة الرئيسية، وبدونها يظهر لون واحد."
+                                            wide
+                                            :url="media.banner"
+                                            :busy="uploading === 'banner'"
+                                            :error="mediaError.banner"
+                                            @upload="uploadMedia('banner', $event)"
+                                            @remove="removeMedia('banner')"
+                                        />
+                                        <label :class="rowCls">
+                                            <span>
+                                                <span class="block text-xs font-extrabold text-k-900">تظليل صورة البانر</span>
+                                                <span class="block text-[13px] text-k-500">طبقة داكنة خفيفة لتوضيح النص فوق الصورة.</span>
+                                            </span>
+                                            <input v-model="form.home.hero.overlay" type="checkbox" :class="checkCls" />
+                                        </label>
+                                        <p class="text-[13px] text-k-400">رفع الصورة وحذفها يتم فورًا ولا يحتاج زر الحفظ.</p>
+                                    </template>
                                 </div>
                                 <label :class="rowCls">
                                     <span class="text-xs font-extrabold text-k-900">إظهار قائمة التصنيفات</span>
