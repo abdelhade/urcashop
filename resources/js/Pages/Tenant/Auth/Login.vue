@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import PasswordInput from '@/Components/PasswordInput.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 import type { AppPageProps } from '@/types';
 
 const page = usePage<AppPageProps>();
 const tenant = computed(() => page.props.tenant);
+const flash = computed(() => page.props.flash);
 
 const form = useForm({
     email: '',
@@ -29,6 +31,13 @@ function submit() {
                 <p class="text-xs text-k-500 mt-1">تسجيل الدخول إلى لوحة المتجر أو حسابك</p>
             </div>
 
+            <p
+                v-if="flash?.success"
+                class="mb-4 rounded-xl border border-c-200 bg-c-50 px-3 py-2 text-xs font-bold text-c-800"
+            >
+                {{ flash.success }}
+            </p>
+
             <form @submit.prevent="submit" class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-k-700 mb-1">البريد الإلكتروني</label>
@@ -37,6 +46,7 @@ function submit() {
                         type="email"
                         required
                         dir="ltr"
+                        autocomplete="username"
                         class="w-full rounded-xl border border-k-300 px-3.5 py-2.5 text-sm focus:border-c-600 focus:outline-none"
                     />
                     <p v-if="form.errors.email" class="text-xs text-m-600 mt-1">{{ form.errors.email }}</p>
@@ -44,19 +54,22 @@ function submit() {
 
                 <div>
                     <label class="block text-xs font-bold text-k-700 mb-1">كلمة المرور</label>
-                    <input
-                        v-model="form.password"
-                        type="password"
-                        required
-                        class="w-full rounded-xl border border-k-300 px-3.5 py-2.5 text-sm focus:border-c-600 focus:outline-none"
-                    />
+                    <PasswordInput v-model="form.password" required />
                     <p v-if="form.errors.password" class="text-xs text-m-600 mt-1">{{ form.errors.password }}</p>
                 </div>
 
-                <label class="flex items-center gap-2 text-xs text-k-600">
-                    <input v-model="form.remember" type="checkbox" class="rounded border-k-300 text-c-600" />
-                    <span>تذكرني</span>
-                </label>
+                <div class="flex items-center justify-between gap-3">
+                    <label class="flex cursor-pointer select-none items-center gap-2 text-sm text-k-700">
+                        <input v-model="form.remember" type="checkbox" class="size-4 rounded border-k-300 text-c-600" />
+                        <span>تذكرني</span>
+                    </label>
+                    <Link
+                        :href="form.email ? `/forgot-password?email=${encodeURIComponent(form.email)}` : '/forgot-password'"
+                        class="text-xs font-bold text-c-600 hover:underline"
+                    >
+                        نسيت كلمة السر؟
+                    </Link>
+                </div>
 
                 <button
                     type="submit"

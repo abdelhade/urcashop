@@ -11,6 +11,7 @@ use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\IntegrationController;
 use App\Http\Controllers\Tenant\OrderController;
 use App\Http\Controllers\Tenant\OrderTrackingController;
+use App\Http\Controllers\Tenant\PasswordResetController;
 use App\Http\Controllers\Tenant\PaymentSettingsController;
 use App\Http\Controllers\Tenant\ProductController;
 use App\Http\Controllers\Tenant\ShippingZoneController;
@@ -67,6 +68,10 @@ Route::middleware($tenantMiddleware)->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('/login', [AuthController::class, 'showLogin'])->name('tenant.login');
         Route::post('/login', [AuthController::class, 'login'])->name('tenant.login.submit');
+        Route::get('/forgot-password', [PasswordResetController::class, 'showForgot'])->name('tenant.password.request');
+        Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('tenant.password.email');
+        Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('tenant.password.reset');
+        Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('tenant.password.update');
         Route::get('/register', [CustomerAuthController::class, 'showRegister'])->name('tenant.register');
         Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('throttle:10,1')->name('tenant.register.submit');
     });
