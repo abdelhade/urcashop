@@ -368,106 +368,7 @@ const sectionTitleCls = 'mb-3 text-sm font-extrabold text-k-900';
                     </div>
                 </section>
 
-                <!-- 2. الوصف -->
-                <section id="sec-details" :class="sectionCls">
-                    <h2 :class="sectionTitleCls">الوصف</h2>
-                    <div class="grid gap-3">
-                        <div>
-                            <label :class="labelCls">وصف المنتج</label>
-                            <textarea v-model="form.description" rows="6" placeholder="اكتب مواصفات ومميزات المنتج..." :class="inputCls"></textarea>
-                            <p v-if="form.errors.description" :class="errCls">{{ form.errors.description }}</p>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 3. المتغيرات والأسعار -->
-                <section id="sec-variants" :class="sectionCls">
-                    <h2 :class="sectionTitleCls">المتغيرات والأسعار</h2>
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-bold text-k-500">الأسعار بعملة المتجر ({{ currency }})</span>
-                            <button type="button" class="shrink-0 rounded-md bg-c-50 px-3 py-1 text-xs font-bold text-c-700 hover:bg-c-100" @click="addVariant">
-                                + متغير
-                            </button>
-                        </div>
-
-                        <div class="hidden grid-cols-12 gap-2 px-1 text-[14px] font-bold text-k-500 xl:grid">
-                            <span class="col-span-3">اسم المتغير</span>
-                            <span class="col-span-3">رمز SKU</span>
-                            <span class="col-span-3">السعر ({{ currency }})</span>
-                            <span class="col-span-2">سعر قبل الخصم</span>
-                        </div>
-
-                        <div
-                            v-for="(variant, idx) in form.variants"
-                            :key="idx"
-                            class="grid grid-cols-2 gap-2 rounded-md border border-k-200 bg-k-50 p-2 xl:grid-cols-12 xl:items-center"
-                        >
-                            <input v-model="variant.title" type="text" required placeholder="أبيض / L" aria-label="اسم المتغير" :class="[inputCls, 'xl:col-span-3']" />
-                            <input v-model="variant.sku" type="text" required dir="ltr" aria-label="رمز SKU" :class="[inputCls, 'font-mono xl:col-span-3']" />
-                            <input v-model="variant.price" type="number" step="0.01" min="0" required placeholder="السعر" aria-label="السعر" :class="[inputCls, 'xl:col-span-3']" />
-                            <input v-model="variant.compare_at_price" type="number" step="0.01" min="0" placeholder="قبل الخصم" aria-label="سعر قبل الخصم" :class="[inputCls, 'xl:col-span-2']" />
-                            <button
-                                v-if="form.variants.length > 1"
-                                type="button"
-                                class="rounded-md bg-m-100 px-2 py-1.5 text-xs font-bold text-m-700 hover:bg-m-200 xl:col-span-1"
-                                title="حذف المتغير"
-                                @click="removeVariant(idx)"
-                            >
-                                ×
-                            </button>
-                            <div class="col-span-full text-[14px] text-m-600 empty:hidden">
-                                <template v-for="field in ['title', 'sku', 'price', 'compare_at_price']" :key="field">
-                                    <span v-if="form.errors[`variants.${idx}.${field}` as keyof typeof form.errors]" class="me-3">
-                                        {{ form.errors[`variants.${idx}.${field}` as keyof typeof form.errors] }}
-                                    </span>
-                                </template>
-                            </div>
-                        </div>
-                        <p v-if="form.errors.variants" :class="errCls">{{ form.errors.variants }}</p>
-                    </div>
-                </section>
-
-                <!-- 4. المخزون -->
-                <section id="sec-stock" :class="sectionCls">
-                    <h2 :class="sectionTitleCls">المخزون</h2>
-                    <div class="space-y-3">
-                        <label class="inline-flex items-center gap-2 text-xs font-bold text-k-700">
-                            <input v-model="form.track_inventory" type="checkbox" class="rounded border-k-300 text-c-600" />
-                            <span>تفعيل تتبع المخزون وتنبيهات انخفاض الكمية</span>
-                        </label>
-
-                        <div :class="['space-y-2', !form.track_inventory && 'pointer-events-none opacity-50']">
-                            <div class="hidden grid-cols-12 gap-2 px-1 text-[14px] font-bold text-k-500 sm:grid">
-                                <span class="col-span-6">المتغير</span>
-                                <span class="col-span-3">الكمية بالمخزون</span>
-                                <span class="col-span-3">حد التنبيه</span>
-                            </div>
-                            <div
-                                v-for="(variant, idx) in form.variants"
-                                :key="idx"
-                                class="grid grid-cols-2 items-center gap-2 rounded-md border border-k-200 bg-k-50 p-2 sm:grid-cols-12"
-                            >
-                                <div class="col-span-2 min-w-0 sm:col-span-6">
-                                    <div class="truncate text-xs font-bold text-k-800">{{ variant.title || 'متغير بدون اسم' }}</div>
-                                    <div class="truncate font-mono text-[14px] text-k-500" dir="ltr">{{ variant.sku }}</div>
-                                </div>
-                                <input v-model.number="variant.stock" type="number" min="0" required aria-label="الكمية بالمخزون" :class="[inputCls, 'sm:col-span-3']" />
-                                <input v-model.number="variant.low_stock_threshold" type="number" min="0" aria-label="حد التنبيه" :class="[inputCls, 'sm:col-span-3']" />
-                                <div class="col-span-full text-[14px] text-m-600 empty:hidden">
-                                    <span v-if="form.errors[`variants.${idx}.stock` as keyof typeof form.errors]" class="me-3">
-                                        {{ form.errors[`variants.${idx}.stock` as keyof typeof form.errors] }}
-                                    </span>
-                                    <span v-if="form.errors[`variants.${idx}.low_stock_threshold` as keyof typeof form.errors]">
-                                        {{ form.errors[`variants.${idx}.low_stock_threshold` as keyof typeof form.errors] }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 5. الصور -->
+                <!-- 2. الصور -->
                 <section id="sec-images" :class="sectionCls">
                     <h2 :class="sectionTitleCls">الصور</h2>
                     <div class="space-y-4">
@@ -565,6 +466,105 @@ const sectionTitleCls = 'mb-3 text-sm font-extrabold text-k-900';
                                         <div class="text-[12px] text-k-500">{{ mb(p.file.size) }} ميجابايت</div>
                                         <p v-if="err(`uploaded_images.${i}`)" class="mt-0.5 text-[12px] font-bold text-m-600">{{ err(`uploaded_images.${i}`) }}</p>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. الوصف -->
+                <section id="sec-details" :class="sectionCls">
+                    <h2 :class="sectionTitleCls">الوصف</h2>
+                    <div class="grid gap-3">
+                        <div>
+                            <label :class="labelCls">وصف المنتج</label>
+                            <textarea v-model="form.description" rows="6" placeholder="اكتب مواصفات ومميزات المنتج..." :class="inputCls"></textarea>
+                            <p v-if="form.errors.description" :class="errCls">{{ form.errors.description }}</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. المتغيرات والأسعار -->
+                <section id="sec-variants" :class="sectionCls">
+                    <h2 :class="sectionTitleCls">المتغيرات والأسعار</h2>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-k-500">الأسعار بعملة المتجر ({{ currency }})</span>
+                            <button type="button" class="shrink-0 rounded-md bg-c-50 px-3 py-1 text-xs font-bold text-c-700 hover:bg-c-100" @click="addVariant">
+                                + متغير
+                            </button>
+                        </div>
+
+                        <div class="hidden grid-cols-12 gap-2 px-1 text-[14px] font-bold text-k-500 xl:grid">
+                            <span class="col-span-3">اسم المتغير</span>
+                            <span class="col-span-3">رمز SKU</span>
+                            <span class="col-span-3">السعر ({{ currency }})</span>
+                            <span class="col-span-2">سعر قبل الخصم</span>
+                        </div>
+
+                        <div
+                            v-for="(variant, idx) in form.variants"
+                            :key="idx"
+                            class="grid grid-cols-2 gap-2 rounded-md border border-k-200 bg-k-50 p-2 xl:grid-cols-12 xl:items-center"
+                        >
+                            <input v-model="variant.title" type="text" required placeholder="أبيض / L" aria-label="اسم المتغير" :class="[inputCls, 'xl:col-span-3']" />
+                            <input v-model="variant.sku" type="text" required dir="ltr" aria-label="رمز SKU" :class="[inputCls, 'font-mono xl:col-span-3']" />
+                            <input v-model="variant.price" type="number" step="0.01" min="0" required placeholder="السعر" aria-label="السعر" :class="[inputCls, 'xl:col-span-3']" />
+                            <input v-model="variant.compare_at_price" type="number" step="0.01" min="0" placeholder="قبل الخصم" aria-label="سعر قبل الخصم" :class="[inputCls, 'xl:col-span-2']" />
+                            <button
+                                v-if="form.variants.length > 1"
+                                type="button"
+                                class="rounded-md bg-m-100 px-2 py-1.5 text-xs font-bold text-m-700 hover:bg-m-200 xl:col-span-1"
+                                title="حذف المتغير"
+                                @click="removeVariant(idx)"
+                            >
+                                ×
+                            </button>
+                            <div class="col-span-full text-[14px] text-m-600 empty:hidden">
+                                <template v-for="field in ['title', 'sku', 'price', 'compare_at_price']" :key="field">
+                                    <span v-if="form.errors[`variants.${idx}.${field}` as keyof typeof form.errors]" class="me-3">
+                                        {{ form.errors[`variants.${idx}.${field}` as keyof typeof form.errors] }}
+                                    </span>
+                                </template>
+                            </div>
+                        </div>
+                        <p v-if="form.errors.variants" :class="errCls">{{ form.errors.variants }}</p>
+                    </div>
+                </section>
+
+                <!-- 5. المخزون -->
+                <section id="sec-stock" :class="sectionCls">
+                    <h2 :class="sectionTitleCls">المخزون</h2>
+                    <div class="space-y-3">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-k-700">
+                            <input v-model="form.track_inventory" type="checkbox" class="rounded border-k-300 text-c-600" />
+                            <span>تفعيل تتبع المخزون وتنبيهات انخفاض الكمية</span>
+                        </label>
+
+                        <div :class="['space-y-2', !form.track_inventory && 'pointer-events-none opacity-50']">
+                            <div class="hidden grid-cols-12 gap-2 px-1 text-[14px] font-bold text-k-500 sm:grid">
+                                <span class="col-span-6">المتغير</span>
+                                <span class="col-span-3">الكمية بالمخزون</span>
+                                <span class="col-span-3">حد التنبيه</span>
+                            </div>
+                            <div
+                                v-for="(variant, idx) in form.variants"
+                                :key="idx"
+                                class="grid grid-cols-2 items-center gap-2 rounded-md border border-k-200 bg-k-50 p-2 sm:grid-cols-12"
+                            >
+                                <div class="col-span-2 min-w-0 sm:col-span-6">
+                                    <div class="truncate text-xs font-bold text-k-800">{{ variant.title || 'متغير بدون اسم' }}</div>
+                                    <div class="truncate font-mono text-[14px] text-k-500" dir="ltr">{{ variant.sku }}</div>
+                                </div>
+                                <input v-model.number="variant.stock" type="number" min="0" required aria-label="الكمية بالمخزون" :class="[inputCls, 'sm:col-span-3']" />
+                                <input v-model.number="variant.low_stock_threshold" type="number" min="0" aria-label="حد التنبيه" :class="[inputCls, 'sm:col-span-3']" />
+                                <div class="col-span-full text-[14px] text-m-600 empty:hidden">
+                                    <span v-if="form.errors[`variants.${idx}.stock` as keyof typeof form.errors]" class="me-3">
+                                        {{ form.errors[`variants.${idx}.stock` as keyof typeof form.errors] }}
+                                    </span>
+                                    <span v-if="form.errors[`variants.${idx}.low_stock_threshold` as keyof typeof form.errors]">
+                                        {{ form.errors[`variants.${idx}.low_stock_threshold` as keyof typeof form.errors] }}
+                                    </span>
                                 </div>
                             </div>
                         </div>
