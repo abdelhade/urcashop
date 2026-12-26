@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import ThemeToggle from '@/Components/ThemeToggle.vue';
 
 const props = defineProps<{
     currencies: Record<string, string>;
@@ -178,17 +179,48 @@ const inputCls =
     'w-full rounded-xl border border-k-300 bg-surface px-4 py-3 text-base text-k-900 focus:border-c-500 focus:outline-none';
 const labelCls = 'mb-1.5 block text-sm font-bold text-k-700';
 const errCls = 'mt-1.5 text-sm text-m-600';
+
+const messages = [
+    { n: '01', title: 'اشتراك يتم في دقيقتين' },
+    { n: '02', title: 'تصميم موقعك أسهل من الـ AI في 10 دقائق' },
+    { n: '03', title: 'حاسب على الطلبات التامة فقط ومتشيلش هم المرتجعات' },
+];
+
+function startSignup() {
+    accountOpen.value = false;
+    step.value = 1;
+}
+
+function goHome() {
+    if (step.value === 0) return;
+    form.clearErrors();
+    step.value = 0;
+}
 </script>
 
 <template>
-    <Head title="UrcaShop — ابنِ متجرك" />
+    <Head title="URCA SHOP — إحدى إصدارات URCA TECH" />
 
-    <div class="flex min-h-screen flex-col bg-k-50 text-k-900">
-        <header class="flex items-center gap-3 px-6 py-5">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-c-500 text-lg font-extrabold text-white">U</div>
-            <span class="text-xl font-extrabold tracking-tight">URCA</span>
+    <div class="relative flex min-h-screen flex-col overflow-hidden bg-k-50 text-k-900">
+        <div class="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-c-400/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute bottom-0 end-0 h-64 w-64 rounded-full bg-m-400/10 blur-3xl"></div>
 
-            <div class="relative ms-auto">
+        <header class="relative z-10 flex items-center gap-3 px-5 py-5 sm:px-8">
+            <button type="button" class="flex items-center gap-3 text-start" @click="goHome">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-c-500 text-lg font-extrabold text-white">U</div>
+                <span class="text-lg font-extrabold tracking-tight sm:text-xl">URCA SHOP</span>
+            </button>
+
+            <div class="relative ms-auto flex items-center gap-2">
+                <ThemeToggle />
+                <button
+                    v-if="step === 0"
+                    type="button"
+                    class="hidden rounded-xl bg-c-500 px-4 py-2 text-sm font-bold text-white hover:bg-c-600 sm:inline-flex"
+                    @click="startSignup"
+                >
+                    ابدأ الاشتراك
+                </button>
                 <button
                     type="button"
                     class="rounded-xl border border-k-300 bg-surface px-4 py-2 text-sm font-bold text-k-700 hover:bg-k-100"
@@ -213,19 +245,39 @@ const errCls = 'mt-1.5 text-sm text-m-600';
             </div>
         </header>
 
-        <main class="flex flex-1 items-center justify-center px-4 pb-16">
-            <form novalidate class="w-full max-w-md" @submit.prevent="go">
-                <!-- 0. welcome -->
-                <div v-if="step === 0" class="text-center">
-                    <h1 class="text-4xl font-extrabold leading-tight sm:text-5xl">أهلاً بيك في URCA</h1>
-                    <p class="mt-4 text-lg text-c-700">ابنِ متجرك قبل ما تخلص القهوة</p>
-                    <button type="submit" class="mt-10 rounded-xl bg-c-500 px-10 py-3 text-base font-bold text-white shadow-lg shadow-c-500/30 transition hover:bg-c-600">
-                        التالي ←
+        <main class="relative z-10 flex flex-1 flex-col px-4 pb-10 sm:px-6">
+            <!-- 0. landing -->
+            <div v-if="step === 0" class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-8">
+                <p class="text-center text-sm font-bold tracking-wide text-c-700 sm:text-base">إحدى إصدارات "URCA TECH"</p>
+                <h1 class="mt-4 text-center text-4xl font-extrabold leading-tight sm:text-6xl">
+                    أهلا بيك في
+                    <span class="mt-1 block whitespace-nowrap sm:mt-0 sm:inline">URCA SHOP</span>
+                </h1>
+
+                <ul class="mt-10 space-y-3">
+                    <li
+                        v-for="item in messages"
+                        :key="item.n"
+                        class="flex items-center gap-4 rounded-2xl border border-k-200 bg-surface px-5 py-4 shadow-sm sm:px-6 sm:py-5"
+                    >
+                        <span class="font-mono text-sm font-extrabold text-c-600">{{ item.n }}</span>
+                        <p class="text-lg font-extrabold leading-snug text-k-900 sm:text-xl">{{ item.title }}</p>
+                    </li>
+                </ul>
+
+                <div class="mt-10 flex justify-center">
+                    <button
+                        type="button"
+                        class="rounded-xl bg-c-500 px-10 py-3.5 text-base font-bold text-white shadow-lg shadow-c-500/30 transition hover:bg-c-600"
+                        @click="startSignup"
+                    >
+                        ابدأ الاشتراك
                     </button>
                 </div>
+            </div>
 
-                <!-- 1..4 -->
-                <div v-else class="rounded-3xl bg-surface p-7 text-k-900 shadow-2xl sm:p-8">
+            <form v-else novalidate class="mx-auto flex w-full max-w-md flex-1 items-center" @submit.prevent="go">
+                <div class="w-full rounded-3xl bg-surface p-7 text-k-900 shadow-2xl sm:p-8">
                     <div class="mb-6 flex items-center gap-1.5">
                         <span
                             v-for="n in LAST"
@@ -332,5 +384,9 @@ const errCls = 'mt-1.5 text-sm text-m-600';
                 </div>
             </form>
         </main>
+
+        <footer v-if="step === 0" class="relative z-10 px-6 pb-6 text-center text-sm text-k-500">
+            URCA SHOP · إحدى إصدارات "URCA TECH"
+        </footer>
     </div>
 </template>
