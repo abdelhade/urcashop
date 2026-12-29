@@ -266,7 +266,7 @@ class OrderController extends Controller
 
     public function show(Order $order): InertiaResponse
     {
-        $order->load(['items', 'statusHistory.user:id,name', 'payments', 'reservations']);
+        $order->load(['items.product.primaryImage', 'statusHistory.user:id,name', 'payments', 'reservations']);
         $locked = $this->customerDataLocked();
 
         $customer = $locked ? [
@@ -288,6 +288,10 @@ class OrderController extends Controller
                 ...$customer,
                 'status_label' => $order->statusLabel(),
                 'payment_method_label' => Order::PAYMENT_METHOD_LABELS[$order->payment_method] ?? $order->payment_method,
+                'items' => $order->items->map(fn ($item) => [
+                    ...$item->toArray(),
+                    'image_url' => $item->product?->primaryImage?->url ?? ($item->product_snapshot['image'] ?? null),
+                ]),
                 'history' => $order->statusHistory->map(fn ($h) => [
                     'id' => $h->id,
                     'from' => $h->from_status ? (Order::STATUS_LABELS[$h->from_status] ?? $h->from_status) : null,

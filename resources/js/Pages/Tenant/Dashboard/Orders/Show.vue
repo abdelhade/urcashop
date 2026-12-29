@@ -32,7 +32,7 @@ const props = defineProps<{
         reserved_until: string | null;
         paid_at: string | null;
         created_at: string;
-        items: { id: number; product_variant_id: number | null; product_name: string; variant_title: string; sku: string; quantity: number; unit_price: string; line_total: string }[];
+        items: { id: number; product_variant_id: number | null; product_name: string; variant_title: string; sku: string; image_url?: string | null; quantity: number; unit_price: string; line_total: string }[];
         reservations: { id: number; product_variant_id: number; quantity: number; status: string }[];
         history: { id: number; from: string | null; to: string; note: string | null; user: string | null; at: string }[];
         payments: { id: number; gateway: string; reference: string | null; status: string; amount: string; paid_at: string | null; created_at: string }[];
@@ -172,8 +172,24 @@ function save() {
                         <tbody class="divide-y divide-k-100">
                             <tr v-for="(item, idx) in order.items" :key="item.id" :class="editing && Number(form.items[idx]?.quantity) === 0 ? 'opacity-50 line-through' : ''">
                                 <td class="py-1.5">
-                                    <span class="font-semibold text-k-900">{{ item.product_name }}</span>
-                                    <span v-if="!isDefault(item.variant_title)" class="text-k-500"> · {{ item.variant_title }}</span>
+                                    <div class="flex items-center gap-2.5">
+                                        <img
+                                            v-if="item.image_url"
+                                            :src="item.image_url"
+                                            :alt="item.product_name"
+                                            class="size-11 shrink-0 rounded-md border border-k-200 object-cover"
+                                        />
+                                        <div
+                                            v-else
+                                            class="flex size-11 shrink-0 items-center justify-center rounded-md border border-k-200 bg-k-50 text-[11px] font-bold text-k-400"
+                                        >
+                                            —
+                                        </div>
+                                        <div>
+                                            <span class="font-semibold text-k-900">{{ item.product_name }}</span>
+                                            <span v-if="!isDefault(item.variant_title)" class="text-k-500"> · {{ item.variant_title }}</span>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="py-1.5 font-mono text-[14px] text-k-500" dir="ltr">{{ item.sku }}</td>
                                 <template v-if="editing">
