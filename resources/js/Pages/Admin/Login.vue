@@ -25,6 +25,7 @@ const inputCls = 'w-full rounded-lg border border-k-300 bg-surface px-3 py-2 tex
             </div>
             <form class="space-y-3 p-7" @submit.prevent="submit">
                 <div class="text-center">
+                    <img src="/images/logo.jpg" alt="UrcaShop" class="mx-auto mb-3 h-16 w-16 rounded-2xl object-cover shadow-md" />
                     <h1 class="text-xl font-extrabold text-k-900">UrcaShop</h1>
                     <p class="mt-1 text-xs text-k-500">لوحة مدير المنصة — للمصرح لهم فقط</p>
                 </div>

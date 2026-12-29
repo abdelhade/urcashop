@@ -35,8 +35,11 @@ function logout() {
             </div>
 
             <div class="border-b border-white/10 px-3 py-3">
-                <div class="text-sm font-extrabold text-white">UrcaShop</div>
-                <div class="mt-1 inline-block rounded bg-m-500 px-1.5 py-px text-[13px] font-bold text-white">لوحة المنصة</div>
+                <div class="flex items-center gap-2">
+                    <img src="/images/logo.jpg" alt="UrcaShop" class="h-8 w-8 rounded-lg object-cover" />
+                    <div class="text-sm font-extrabold text-white">UrcaShop</div>
+                </div>
+                <div class="mt-1.5 inline-block rounded bg-m-500 px-1.5 py-px text-[13px] font-bold text-white">لوحة المنصة</div>
             </div>
 
             <nav class="flex-1 space-y-0.5 p-2">

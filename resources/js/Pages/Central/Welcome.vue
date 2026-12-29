@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import LandingDoodles from '@/Components/LandingDoodles.vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
+import { pinStorefrontMode, releaseStorefrontMode } from '@/composables/useTheme';
 
 const props = defineProps<{
     currencies: Record<string, string>;
@@ -85,7 +85,11 @@ function startCountdown(seconds: number) {
         }
     }, 1000);
 }
-onBeforeUnmount(() => resendTimer && clearInterval(resendTimer));
+onMounted(() => pinStorefrontMode('light'));
+onBeforeUnmount(() => {
+    if (resendTimer) clearInterval(resendTimer);
+    releaseStorefrontMode();
+});
 
 function validateStep(): boolean {
     form.clearErrors();
@@ -202,17 +206,16 @@ function goHome() {
 <template>
     <Head title="URCA SHOP — إحدى إصدارات URCA TECH" />
 
-    <div class="relative flex min-h-screen flex-col overflow-hidden bg-k-50 text-k-900">
+    <div class="relative flex min-h-screen flex-col overflow-hidden bg-white text-k-900">
         <LandingDoodles />
 
         <header class="relative z-10 flex items-center gap-3 px-5 py-5 sm:px-8">
             <button type="button" class="flex items-center gap-3 text-start" @click="goHome">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-c-500 text-lg font-extrabold text-white">U</div>
+                <img src="/images/logo.jpg" alt="URCA SHOP" class="h-11 w-11 rounded-xl object-cover shadow-sm" />
                 <span class="text-lg font-extrabold tracking-tight sm:text-xl">URCA SHOP</span>
             </button>
 
             <div class="relative ms-auto flex items-center gap-2">
-                <ThemeToggle />
                 <button
                     v-if="step === 0"
                     type="button"

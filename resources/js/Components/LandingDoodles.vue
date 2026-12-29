@@ -5,6 +5,8 @@ type Doodle = {
     left: string;
     size: number;
     rotate: number;
+    dx: number;
+    dy: number;
     duration: number;
     delay: number;
 };
@@ -29,26 +31,26 @@ const icons = {
 } as const;
 
 const doodles: Doodle[] = [
-    { icon: 'bag', top: '8%', left: '5%', size: 58, rotate: -14, duration: 11, delay: 0 },
-    { icon: 'cart', top: '16%', left: '86%', size: 62, rotate: 10, duration: 13, delay: 0.6 },
-    { icon: 'box', top: '72%', left: '8%', size: 54, rotate: 8, duration: 12, delay: 1.1 },
-    { icon: 'tag', top: '78%', left: '88%', size: 50, rotate: -16, duration: 10, delay: 0.3 },
-    { icon: 'store', top: '42%', left: '3%', size: 56, rotate: -6, duration: 14, delay: 1.8 },
-    { icon: 'card', top: '58%', left: '92%', size: 52, rotate: 12, duration: 12, delay: 0.9 },
-    { icon: 'truck', top: '88%', left: '38%', size: 60, rotate: -8, duration: 13, delay: 1.4 },
-    { icon: 'star', top: '12%', left: '28%', size: 34, rotate: 18, duration: 9, delay: 0.2 },
-    { icon: 'heart', top: '28%', left: '74%', size: 36, rotate: -10, duration: 10, delay: 1.6 },
-    { icon: 'spark', top: '64%', left: '18%', size: 32, rotate: 8, duration: 8, delay: 0.7 },
-    { icon: 'shirt', top: '6%', left: '68%', size: 48, rotate: 6, duration: 12, delay: 1.2 },
-    { icon: 'percent', top: '36%', left: '90%', size: 40, rotate: -12, duration: 11, delay: 0.4 },
-    { icon: 'clock', top: '84%', left: '62%', size: 44, rotate: 14, duration: 10, delay: 2 },
-    { icon: 'receipt', top: '50%', left: '78%', size: 42, rotate: 9, duration: 13, delay: 0.8 },
-    { icon: 'phone', top: '24%', left: '14%', size: 40, rotate: -18, duration: 12, delay: 1.5 },
-    { icon: 'pin', top: '68%', left: '70%', size: 38, rotate: 5, duration: 11, delay: 0.1 },
-    { icon: 'bag', top: '46%', left: '18%', size: 30, rotate: 16, duration: 9, delay: 2.2 },
-    { icon: 'star', top: '90%', left: '16%', size: 28, rotate: -8, duration: 8, delay: 1 },
-    { icon: 'spark', top: '8%', left: '48%', size: 26, rotate: 12, duration: 7, delay: 0.5 },
-    { icon: 'heart', top: '92%', left: '78%', size: 30, rotate: 11, duration: 10, delay: 1.7 },
+    { icon: 'bag', top: '8%', left: '5%', size: 58, rotate: -14, dx: 18, dy: -26, duration: 7, delay: -1.2 },
+    { icon: 'cart', top: '16%', left: '86%', size: 62, rotate: 10, dx: -20, dy: -24, duration: 8, delay: -3.4 },
+    { icon: 'box', top: '72%', left: '8%', size: 54, rotate: 8, dx: 16, dy: -28, duration: 7.5, delay: -2.1 },
+    { icon: 'tag', top: '78%', left: '88%', size: 50, rotate: -16, dx: -18, dy: -22, duration: 6.5, delay: -0.8 },
+    { icon: 'store', top: '42%', left: '3%', size: 56, rotate: -6, dx: 22, dy: -20, duration: 8.5, delay: -4.2 },
+    { icon: 'card', top: '58%', left: '92%', size: 52, rotate: 12, dx: -16, dy: -26, duration: 7.2, delay: -1.9 },
+    { icon: 'truck', top: '88%', left: '38%', size: 60, rotate: -8, dx: 24, dy: -18, duration: 8, delay: -3.0 },
+    { icon: 'star', top: '12%', left: '28%', size: 34, rotate: 18, dx: -14, dy: -22, duration: 5.5, delay: -0.5 },
+    { icon: 'heart', top: '28%', left: '74%', size: 36, rotate: -10, dx: 14, dy: -24, duration: 6, delay: -2.6 },
+    { icon: 'spark', top: '64%', left: '18%', size: 32, rotate: 8, dx: -16, dy: -20, duration: 5.2, delay: -1.4 },
+    { icon: 'shirt', top: '6%', left: '68%', size: 48, rotate: 6, dx: 18, dy: -22, duration: 7.4, delay: -3.8 },
+    { icon: 'percent', top: '36%', left: '90%', size: 40, rotate: -12, dx: -20, dy: -24, duration: 6.8, delay: -2.0 },
+    { icon: 'clock', top: '84%', left: '62%', size: 44, rotate: 14, dx: 16, dy: -22, duration: 6.4, delay: -4.5 },
+    { icon: 'receipt', top: '50%', left: '78%', size: 42, rotate: 9, dx: -18, dy: -26, duration: 7.8, delay: -1.1 },
+    { icon: 'phone', top: '24%', left: '14%', size: 40, rotate: -18, dx: 20, dy: -20, duration: 7, delay: -2.9 },
+    { icon: 'pin', top: '68%', left: '70%', size: 38, rotate: 5, dx: -14, dy: -24, duration: 6.6, delay: -0.3 },
+    { icon: 'bag', top: '46%', left: '18%', size: 30, rotate: 16, dx: 14, dy: -18, duration: 5.8, delay: -3.2 },
+    { icon: 'star', top: '90%', left: '16%', size: 28, rotate: -8, dx: -12, dy: -20, duration: 5.4, delay: -1.7 },
+    { icon: 'spark', top: '8%', left: '48%', size: 26, rotate: 12, dx: 12, dy: -18, duration: 5, delay: -2.3 },
+    { icon: 'heart', top: '92%', left: '78%', size: 30, rotate: 11, dx: -14, dy: -22, duration: 6.2, delay: -3.6 },
 ];
 </script>
 
@@ -66,6 +68,8 @@ const doodles: Doodle[] = [
                 width: `${doodle.size}px`,
                 height: `${doodle.size}px`,
                 '--r': `${doodle.rotate}deg`,
+                '--dx': `${doodle.dx}px`,
+                '--dy': `${doodle.dy}px`,
                 animationDuration: `${doodle.duration}s`,
                 animationDelay: `${doodle.delay}s`,
             }"
@@ -78,29 +82,28 @@ const doodles: Doodle[] = [
 <style scoped>
 .landing-doodles {
     color: var(--color-c-700);
-    opacity: 0.2;
-}
-
-.dark .landing-doodles {
-    color: var(--color-c-400);
-    opacity: 0.24;
+    opacity: 0.22;
 }
 
 .landing-doodle {
     position: absolute;
+    will-change: transform;
     transform: rotate(var(--r));
-    animation-name: doodle-float;
+    animation-name: doodle-drift;
     animation-timing-function: ease-in-out;
     animation-iteration-count: infinite;
 }
 
-@keyframes doodle-float {
+@keyframes doodle-drift {
     0%,
     100% {
-        transform: translate3d(0, 0, 0) rotate(var(--r));
+        transform: translate3d(0, 0, 0) rotate(var(--r)) scale(1);
     }
-    50% {
-        transform: translate3d(0, -16px, 0) rotate(calc(var(--r) + 7deg));
+    33% {
+        transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--r) + 10deg)) scale(1.06);
+    }
+    66% {
+        transform: translate3d(calc(var(--dx) * -0.6), calc(var(--dy) * 0.5), 0) rotate(calc(var(--r) - 8deg)) scale(0.96);
     }
 }
 
