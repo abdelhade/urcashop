@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Exceptions\InsufficientStockException;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Tenant;
 use App\Services\InventoryService;
 use App\Services\OrderWorkflow;
 use Illuminate\Http\RedirectResponse;
@@ -24,21 +25,40 @@ class OrderController extends Controller
         'receive' => 'استلام',
     ];
 
+    /** Customer details stay hidden while a prepaid/invoice/annual obligation is unsettled. */
+    private function customerDataLocked(): bool
+    {
+        $tenant = tenant();
+
+        return $tenant instanceof Tenant && $tenant->customerDataLocked();
+    }
+
+    private function lockReason(): ?string
+    {
+        $tenant = tenant();
+
+        return $tenant instanceof Tenant ? $tenant->lockReason() : null;
+    }
+
     public function index(Request $request): InertiaResponse
     {
         $status = (string) $request->query('status', '');
         $method = (string) $request->query('payment_method', '');
         $search = trim((string) $request->query('search', ''));
+        $locked = $this->customerDataLocked();
 
         $orders = Order::query()
             ->withCount('items')
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($method !== '', fn ($q) => $q->where('payment_method', $method))
-            ->when($search !== '', function ($q) use ($search) {
-                $q->where(function ($w) use ($search) {
-                    $w->where('number', 'like', "%{$search}%")
-                        ->orWhere('customer_name', 'like', "%{$search}%")
-                        ->orWhere('customer_phone', 'like', "%{$search}%");
+            ->when($search !== '', function ($q) use ($search, $locked) {
+                $q->where(function ($w) use ($search, $locked) {
+                    $w->where('number', 'like', "%{$search}%");
+
+                    if (! $locked) {
+                        $w->orWhere('customer_name', 'like', "%{$search}%")
+                            ->orWhere('customer_phone', 'like', "%{$search}%");
+                    }
                 });
             })
             ->latest('id')
@@ -54,8 +74,8 @@ class OrderController extends Controller
                 'invoiced_at' => $o->invoiced_at?->toIso8601String(),
                 'payment_method' => $o->payment_method,
                 'payment_status' => $o->payment_status,
-                'customer_name' => $o->customer_name,
-                'customer_phone' => $o->customer_phone,
+                'customer_name' => $locked ? 'بيانات العميل مخفية' : $o->customer_name,
+                'customer_phone' => $locked ? '••••••••' : $o->customer_phone,
                 'items_count' => $o->items_count,
                 'total' => $o->total,
                 'currency' => $o->currency,
@@ -70,6 +90,8 @@ class OrderController extends Controller
             'statusLabels' => Order::STATUS_LABELS,
             'methodLabels' => Order::PAYMENT_METHOD_LABELS,
             'statusCounts' => $counts,
+            'customerDataLocked' => $locked,
+            'lockReason' => $locked ? $this->lockReason() : null,
         ]);
     }
 
@@ -136,6 +158,10 @@ class OrderController extends Controller
     /** Full edit from the order page: any status, customer data, payment state, totals and line items. */
     public function update(Request $request, Order $order, OrderWorkflow $workflow, InventoryService $inventory): RedirectResponse
     {
+        if ($this->customerDataLocked()) {
+            return back()->with('error', $this->lockReason() ?? 'بيانات العملاء مخفية حاليًا؛ لا يمكن تعديل الطلب.');
+        }
+
         $data = $request->validate([
             'status' => ['required', 'string', Rule::in(array_keys(Order::STATUS_LABELS))],
             'note' => ['nullable', 'string', 'max:500'],
@@ -241,11 +267,25 @@ class OrderController extends Controller
     public function show(Order $order): InertiaResponse
     {
         $order->load(['items', 'statusHistory.user:id,name', 'payments', 'reservations']);
+        $locked = $this->customerDataLocked();
+
+        $customer = $locked ? [
+            'customer_name' => 'بيانات العميل مخفية',
+            'customer_phone' => '••••••••',
+            'customer_email' => null,
+            'shipping_zone_name' => null,
+            'city' => null,
+            'address_line' => 'مخفية',
+            'notes' => null,
+        ] : [];
 
         return Inertia::render('Tenant/Dashboard/Orders/Show', [
             'statusLabels' => Order::STATUS_LABELS,
+            'customerDataLocked' => $locked,
+            'lockReason' => $locked ? $this->lockReason() : null,
             'order' => [
                 ...$order->toArray(),
+                ...$customer,
                 'status_label' => $order->statusLabel(),
                 'payment_method_label' => Order::PAYMENT_METHOD_LABELS[$order->payment_method] ?? $order->payment_method,
                 'history' => $order->statusHistory->map(fn ($h) => [

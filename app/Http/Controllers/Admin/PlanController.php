@@ -26,10 +26,17 @@ class PlanController extends Controller
 
         return Inertia::render('Admin/Plans/Index', [
             'plans' => Plan::query()->ordered()->get()->map(fn (Plan $p) => [
-                ...$p->only(['id', 'key', 'name', 'price_monthly', 'price_yearly', 'commission_rate', 'max_products', 'max_staff', 'is_active', 'is_public', 'sort_order']),
+                ...$p->only(['id', 'key', 'name', 'billing_mode', 'price_monthly', 'price_yearly', 'commission_rate', 'order_fee', 'discount_rate', 'setup_fee', 'invoice_threshold', 'max_completed_orders', 'max_products', 'max_staff', 'is_active', 'is_public', 'sort_order']),
+                'billing_mode' => $p->billingMode(),
                 'features' => (object) ($p->features ?? []),
                 'tenants_count' => (int) ($usage[$p->key] ?? 0),
             ]),
+            'billingModes' => [
+                'free' => 'مجانية (حد طلبات تامة)',
+                'prepaid' => 'دفع مسبق (رصيد)',
+                'invoice' => 'فوترة (استخدام ثم فاتورة)',
+                'annual' => 'اشتراك سنوي مفتوح',
+            ],
             'featureLabels' => config('plans.feature_labels'),
             'enforcedFeatures' => ['payment_gateways'],
             'currency' => config('plans.billing.currency', 'EGP'),
@@ -85,9 +92,15 @@ class PlanController extends Controller
                 ? ['prohibited']
                 : ['required', 'string', 'max:30', 'regex:/^[a-z][a-z0-9_]*$/', Rule::unique(Plan::class, 'key')],
             'name' => ['required', 'string', 'max:120'],
+            'billing_mode' => ['required', Rule::in(Plan::MODES)],
             'price_monthly' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'price_yearly' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'commission_percent' => ['required', 'numeric', 'min:0', 'max:50'],
+            'commission_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'order_fee' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:90'],
+            'setup_fee' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'invoice_threshold' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'max_completed_orders' => ['nullable', 'integer', 'min:1'],
             'max_products' => ['nullable', 'integer', 'min:1'],
             'max_staff' => ['nullable', 'integer', 'min:1'],
             'features' => ['array'],
@@ -105,8 +118,13 @@ class PlanController extends Controller
             throw ValidationException::withMessages(['is_active' => 'لا يمكن إيقاف الباقة المجانية؛ هي الافتراضية للمتاجر الجديدة.']);
         }
 
-        $data['commission_rate'] = round(((float) $data['commission_percent']) / 100, 4);
+        // Legacy commission column is retired; billing is per completed order now.
+        $data['commission_rate'] = 0;
         unset($data['commission_percent']);
+        $data['discount_rate'] = round(((float) ($data['discount_percent'] ?? 0)) / 100, 4);
+        unset($data['discount_percent']);
+        $data['order_fee'] = (float) ($data['order_fee'] ?? 0);
+        $data['setup_fee'] = (float) ($data['setup_fee'] ?? 0);
         $data['features'] = collect($features)->mapWithKeys(fn ($f) => [$f => (bool) ($data['features'][$f] ?? false)])->all();
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
 

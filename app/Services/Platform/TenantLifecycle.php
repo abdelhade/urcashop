@@ -36,21 +36,24 @@ class TenantLifecycle
         AuditLog::record('tenant.activated', 'إعادة تفعيل المتجر', $tenant->id);
     }
 
-    public function changePlan(Tenant $tenant, Plan $plan, string $cycle): void
+    public function changePlan(Tenant $tenant, Plan $plan, ?string $cycle = null): void
     {
         $from = ['plan' => $tenant->plan, 'billing_cycle' => $tenant->billing_cycle];
 
         $tenant->plan = $plan->key;
-        $tenant->billing_cycle = $cycle;
 
-        // A new yearly term starts now; switching to monthly drops the yearly term.
-        if ($cycle === 'yearly' && $from['billing_cycle'] !== 'yearly') {
-            $tenant->current_period_ends_at = null;
-        } elseif ($cycle === 'monthly') {
+        // Only the annual plan runs on a yearly cycle; its term is managed by
+        // BillingService::recordAnnualPayment(). Every other plan is monthly and
+        // drops any previous annual term end.
+        if ($plan->billingMode() === 'annual') {
+            $tenant->billing_cycle = 'yearly';
+        } else {
+            $tenant->billing_cycle = 'monthly';
             $tenant->current_period_ends_at = null;
         }
 
         $tenant->save();
+        $cycle = $tenant->billing_cycle;
 
         AuditLog::record('tenant.plan_changed', "تغيير الباقة إلى {$plan->name} (".Tenant::BILLING_CYCLES[$cycle].')', $tenant->id, [
             'from' => $from,

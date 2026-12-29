@@ -19,15 +19,15 @@ class DashboardController extends Controller
         $plans = Plan::query()->ordered()->get()->keyBy('key');
 
         $billable = $tenants->where('status', Tenant::STATUS_ACTIVE)->reject(fn (Tenant $t) => $t->isDemo());
+        // Only the annual plan is a recurring subscription; prepaid/invoice revenue
+        // is usage-based and shows up in collected_month / open_amount instead.
         $mrr = $billable->sum(function (Tenant $t) use ($plans) {
             $plan = $plans->get($t->plan ?: 'free');
-            if (! $plan) {
+            if (! $plan || $plan->billingMode() !== 'annual') {
                 return 0;
             }
 
-            return $t->billing_cycle === 'yearly'
-                ? (float) ($plan->price_yearly ?? 0) / 12
-                : (float) ($plan->price_monthly ?? 0);
+            return (float) ($plan->price_yearly ?? 0) / 12;
         });
 
         $days = collect(range(29, 0))->map(fn ($i) => CarbonImmutable::today()->subDays($i));
@@ -47,7 +47,7 @@ class DashboardController extends Controller
                 'suspended' => $tenants->where('status', Tenant::STATUS_SUSPENDED)->count(),
                 'cancelled' => $tenants->where('status', Tenant::STATUS_CANCELLED)->count(),
                 'new_month' => $tenants->filter(fn (Tenant $t) => $t->created_at?->gte(now()->startOfMonth()))->count(),
-                'paid_share' => $billable->count() ? round($billable->filter(fn (Tenant $t) => (float) ($plans->get($t->plan ?: 'free')?->price_monthly ?? 0) > 0)->count() / $billable->count() * 100) : 0,
+                'paid_share' => $billable->count() ? round($billable->filter(fn (Tenant $t) => ($plans->get($t->plan ?: 'free')?->billingMode() ?? 'free') !== 'free')->count() / $billable->count() * 100) : 0,
                 'mrr' => round($mrr, 2),
                 'open_amount' => round((float) (clone $open)->sum('total'), 2),
                 'overdue' => MerchantInvoice::query()->where('status', MerchantInvoice::STATUS_OVERDUE)->count(),

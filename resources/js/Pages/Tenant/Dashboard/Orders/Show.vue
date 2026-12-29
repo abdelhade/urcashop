@@ -6,6 +6,8 @@ import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
 const props = defineProps<{
     statusLabels: Record<string, string>;
+    customerDataLocked?: boolean;
+    lockReason?: string | null;
     order: {
         id: number;
         number: string;
@@ -117,7 +119,7 @@ function save() {
                 <a :href="`/orders/${order.token}`" target="_blank" class="rounded-md border border-k-200 bg-surface px-3 py-1 text-[14px] font-bold text-k-700 hover:bg-k-50">
                     صفحة العميل ↗
                 </a>
-                <button v-if="!editing" type="button" class="rounded-md bg-c-500 px-3 py-1 text-[14px] font-bold text-white hover:bg-c-600" @click="startEdit">
+                <button v-if="!editing && !customerDataLocked" type="button" class="rounded-md bg-c-500 px-3 py-1 text-[14px] font-bold text-white hover:bg-c-600" @click="startEdit">
                     تعديل الطلب
                 </button>
                 <template v-else>
@@ -129,6 +131,11 @@ function save() {
                     </button>
                 </template>
             </div>
+        </div>
+
+        <div v-if="customerDataLocked" class="flex flex-wrap items-center gap-2 rounded-lg border border-y-300 bg-y-50 px-3 py-2 text-xs font-semibold text-y-900">
+            <span>{{ lockReason }} بيانات العميل مخفية ولا يمكن تعديل الطلب لحد التسوية.</span>
+            <Link href="/dashboard/billing" class="ms-auto rounded bg-y-500 px-2 py-0.5 font-bold text-kd-900 hover:bg-y-400">الباقة والفوترة</Link>
         </div>
 
         <div v-if="editing" :class="[card, 'grid gap-3 sm:grid-cols-3']">

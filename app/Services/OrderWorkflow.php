@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Models\Tenant;
+use App\Services\Platform\BillingService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 /** Order state machine (FR-ORD-02/03/04, USER_WORKFLOW §5). */
@@ -104,7 +107,9 @@ class OrderWorkflow
      */
     public function transition(Order $order, string $to, ?int $userId = null, ?string $note = null, bool $manual = false): Order
     {
-        return DB::transaction(function () use ($order, $to, $userId, $note, $manual) {
+        $fromStatus = $order->status;
+
+        $updated = DB::transaction(function () use ($order, $to, $userId, $note, $manual, &$fromStatus) {
             /** @var Order $locked */
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
 
@@ -119,6 +124,7 @@ class OrderWorkflow
             }
 
             $from = $locked->status;
+            $fromStatus = $from;
             $attributes = ['status' => $to];
 
             // Reopening a cancelled order: take its stock back (fails if no longer available).
@@ -147,6 +153,53 @@ class OrderWorkflow
 
             return $locked;
         });
+
+        $this->applyPlatformBilling($updated, $fromStatus, $to);
+
+        return $updated->fresh() ?? $updated;
+    }
+
+    /**
+     * Charges the platform per-order fee when an order becomes delivered (a completed
+     * order) and reverses it when a delivered order leaves that state (refund/cancel).
+     * No-ops outside a tenant context (e.g. unit tests against a bare tenant DB).
+     */
+    private function applyPlatformBilling(Order $order, string $from, string $to): void
+    {
+        if (! tenancy()->initialized || ! Schema::hasColumn('orders', 'platform_billed_at')) {
+            return;
+        }
+
+        $tenant = tenant();
+
+        if (! $tenant instanceof Tenant || $tenant->isDemo() || ! $order->number) {
+            return;
+        }
+
+        $reference = 'order:'.$order->id;
+        $fresh = $order->fresh() ?? $order;
+
+        if ($to === Order::STATUS_DELIVERED && $from !== Order::STATUS_DELIVERED) {
+            if ($fresh->platform_billed_at) {
+                return;
+            }
+
+            $result = app(BillingService::class)->recordCompletedOrder($tenant, $reference, $fresh->number);
+            $fee = $result['charged'] ? $result['fee'] : (float) ($fresh->platform_fee ?? $tenant->effectiveOrderFee());
+
+            $fresh->update(['platform_billed_at' => now(), 'platform_fee' => $fee]);
+
+            return;
+        }
+
+        if ($from === Order::STATUS_DELIVERED && $to !== Order::STATUS_DELIVERED) {
+            if (! $fresh->platform_billed_at) {
+                return;
+            }
+
+            app(BillingService::class)->reverseCompletedOrder($tenant, $reference, (float) ($fresh->platform_fee ?? 0), $fresh->number);
+            $fresh->update(['platform_billed_at' => null, 'platform_fee' => 0]);
+        }
     }
 
     public function record(Order $order, ?string $from, string $to, ?int $userId = null, ?string $note = null): void

@@ -67,6 +67,8 @@ class Order extends Model
         'paid_at',
         'cancelled_at',
         'invoiced_at',
+        'platform_billed_at',
+        'platform_fee',
     ];
 
     protected $hidden = ['idempotency_key'];
@@ -82,6 +84,8 @@ class Order extends Model
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'invoiced_at' => 'datetime',
+            'platform_billed_at' => 'datetime',
+            'platform_fee' => 'decimal:2',
         ];
     }
 

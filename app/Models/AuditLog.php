@@ -24,10 +24,14 @@ class AuditLog extends Model
         'plan.created' => 'إنشاء باقة',
         'plan.updated' => 'تعديل باقة',
         'plan.deleted' => 'حذف باقة',
-        'invoice.issued' => 'إصدار فواتير',
+        'invoice.issued' => 'إصدار فاتورة',
         'invoice.paid' => 'تسجيل سداد فاتورة',
         'invoice.voided' => 'إلغاء فاتورة',
         'invoice.overdue' => 'فاتورة متأخرة',
+        'wallet.topup' => 'شحن رصيد دفع مسبق',
+        'wallet.adjustment' => 'تسوية رصيد',
+        'billing.setup_paid' => 'تسجيل رسوم الاشتراك الأولى',
+        'billing.annual_paid' => 'تسجيل اشتراك سنوي',
         'admin.login' => 'دخول مدير',
     ];
 

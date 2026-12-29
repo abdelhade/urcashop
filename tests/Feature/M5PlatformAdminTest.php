@@ -7,6 +7,8 @@ use App\Models\MerchantInvoice;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WalletTransaction;
+use App\Services\Platform\BillingService;
 use App\Services\Platform\TenantMetrics;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,7 +39,7 @@ class M5PlatformAdminTest extends TestCase
 
         $this->admin = User::factory()->create(['role' => 'super_admin', 'email' => 'admin@urcashop.test']);
 
-        // Store databases aren't created in tests; metrics come from this fake.
+        // Tenant metrics come from this fake (no store databases in tests).
         $test = $this;
         $this->app->instance(TenantMetrics::class, new class($test) extends TenantMetrics
         {
@@ -64,6 +66,11 @@ class M5PlatformAdminTest extends TestCase
     public function salesFor(string $id): array
     {
         return $this->sales[$id] ?? ['gmv' => 0.0, 'orders' => 0, 'currency' => 'EGP'];
+    }
+
+    private function billing(): BillingService
+    {
+        return app(BillingService::class);
     }
 
     public function test_admin_area_is_for_super_admins_only(): void
@@ -106,37 +113,235 @@ class M5PlatformAdminTest extends TestCase
     {
         $tenant = $this->tenant('noor');
         $this->assertSame(25, $tenant->maxProducts());
+        $this->assertSame(25, $tenant->maxCompletedOrders());
+        $this->assertFalse($tenant->freeLimitReached());
         $this->assertFalse($tenant->planAllows('payment_gateways'));
 
         $this->actingAs($this->admin)
-            ->put(self::BASE.'/admin/tenants/noor/plan', ['plan' => 'basic', 'billing_cycle' => 'yearly'])
+            ->put(self::BASE.'/admin/tenants/noor/plan', ['plan' => 'prepaid'])
             ->assertSessionHasNoErrors();
 
         $tenant = $tenant->fresh();
-        $this->assertSame('basic', $tenant->plan);
-        $this->assertSame('yearly', $tenant->billing_cycle);
+        $this->assertSame('prepaid', $tenant->plan);
+        $this->assertSame('monthly', $tenant->billing_cycle);
         $this->assertTrue($tenant->planAllows('payment_gateways'));
+        $this->assertNull($tenant->maxCompletedOrders());
+        $this->assertSame(2.0, $tenant->effectiveOrderFee());
 
-        $basic = Plan::query()->where('key', 'basic')->first();
-        $this->actingAs($this->admin)->put(self::BASE."/admin/plans/{$basic->id}", [
-            'name' => $basic->name,
-            'price_monthly' => 349,
-            'price_yearly' => 3490,
-            'commission_percent' => 1.5,
-            'max_products' => 800,
-            'max_staff' => 3,
+        $prepaid = Plan::query()->where('key', 'prepaid')->first();
+        $this->actingAs($this->admin)->put(self::BASE."/admin/plans/{$prepaid->id}", [
+            'name' => $prepaid->name,
+            'billing_mode' => 'prepaid',
+            'price_monthly' => 0,
+            'price_yearly' => 0,
+            'order_fee' => 2.5,
+            'discount_percent' => 0,
+            'setup_fee' => 0,
+            'invoice_threshold' => null,
+            'max_completed_orders' => null,
+            'max_products' => null,
+            'max_staff' => null,
             'features' => ['payment_gateways' => true],
             'is_active' => true,
             'is_public' => true,
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame(800, $tenant->fresh()->maxProducts());
-        $this->assertSame(0.015, $tenant->fresh()->planConfig()['commission_rate']);
+        $this->assertSame(2.5, $tenant->fresh()->effectiveOrderFee());
         $this->assertDatabaseHas('audit_logs', ['action' => 'plan.updated']);
 
         $this->actingAs($this->admin)
-            ->put(self::BASE.'/admin/tenants/noor/plan', ['plan' => 'nope', 'billing_cycle' => 'monthly'])
+            ->put(self::BASE.'/admin/tenants/noor/plan', ['plan' => 'nope'])
             ->assertSessionHasErrors('plan');
+    }
+
+    public function test_free_plan_cap_is_25_completed_orders(): void
+    {
+        $tenant = $this->tenant('free-shop');
+        $billing = $this->billing();
+
+        for ($i = 1; $i <= 24; $i++) {
+            $billing->recordCompletedOrder($tenant, "order:{$i}", "#{$i}");
+        }
+
+        $this->assertSame(24, $tenant->fresh()->completed_orders_count);
+        $this->assertFalse($tenant->fresh()->freeLimitReached());
+
+        $billing->recordCompletedOrder($tenant, 'order:25', '#25');
+
+        $this->assertSame(25, $tenant->fresh()->completed_orders_count);
+        $this->assertTrue($tenant->fresh()->freeLimitReached());
+    }
+
+    public function test_prepaid_wallet_debits_two_pounds_per_completed_order(): void
+    {
+        $tenant = $this->tenant('prepaid-shop', 'prepaid', ['wallet_balance' => 5]);
+        $billing = $this->billing();
+
+        $this->assertFalse($tenant->customerDataLocked());
+
+        $first = $billing->recordCompletedOrder($tenant, 'order:1', '#1001');
+        $this->assertTrue($first['charged']);
+        $this->assertSame(2.0, $first['fee']);
+        $this->assertSame('3.00', (string) $tenant->fresh()->wallet_balance);
+
+        // Idempotent per order reference.
+        $this->assertFalse($billing->recordCompletedOrder($tenant, 'order:1', '#1001')['charged']);
+        $this->assertSame('3.00', (string) $tenant->fresh()->wallet_balance);
+
+        $billing->recordCompletedOrder($tenant, 'order:2', '#1002');
+        $this->assertSame('1.00', (string) $tenant->fresh()->wallet_balance);
+        $this->assertSame(2, $tenant->fresh()->completed_orders_count);
+        // Balance below one order fee: customer data becomes hidden.
+        $this->assertTrue($tenant->fresh()->customerDataLocked());
+
+        $billing->topUpWallet($tenant, 10, 'تحويل بنكي');
+        $this->assertSame('11.00', (string) $tenant->fresh()->wallet_balance);
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
+        $this->assertSame(1, Tenant::find('prepaid-shop')->walletTransactions()->where('type', WalletTransaction::TYPE_TOPUP)->count());
+
+        // Refunding a delivered order reverses the fee.
+        $this->assertTrue($billing->reverseCompletedOrder($tenant, 'order:2', 2.0, '#1002'));
+        $this->assertSame('13.00', (string) $tenant->fresh()->wallet_balance);
+        $this->assertSame(1, $tenant->fresh()->completed_orders_count);
+    }
+
+    public function test_invoice_plan_setup_fee_discount_and_threshold_invoice(): void
+    {
+        $tenant = $this->tenant('invoice-shop', 'invoice');
+        $billing = $this->billing();
+
+        // Setup fee unpaid: customer data hidden from the start.
+        $this->assertTrue($tenant->fresh()->customerDataLocked());
+
+        $setup = $billing->recordSetupFeePaid($tenant);
+        $this->assertSame(MerchantInvoice::TYPE_SETUP, $setup->type);
+        $this->assertSame('2000.00', (string) $setup->total);
+        $this->assertSame(MerchantInvoice::STATUS_PAID, $setup->status);
+        $this->assertNotNull($tenant->fresh()->setup_fee_paid_at);
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
+
+        // Accrue up to just below the 4000 threshold, then one more completed order (1.60 after 20% discount).
+        $tenant->fresh()->update([
+            'unbilled_amount' => 3998.40,
+            'unbilled_orders_count' => 2499,
+            'unbilled_since' => now()->subDays(20),
+        ]);
+
+        $result = $billing->recordCompletedOrder($tenant, 'order:2500', '#3500');
+        $this->assertTrue($result['charged']);
+        $this->assertSame(1.6, $result['fee']);
+
+        $invoice = $result['invoice'];
+        $this->assertNotNull($invoice, 'reaching 4000 issues the invoice immediately');
+        $this->assertSame(MerchantInvoice::TYPE_USAGE, $invoice->type);
+        $this->assertSame('4000.00', (string) $invoice->total);
+        $this->assertSame(2500, $invoice->orders_count);
+        $this->assertSame('1.60', (string) $invoice->order_fee);
+        $this->assertSame('0.00', (string) $tenant->fresh()->unbilled_amount);
+
+        // While the invoice is open the customer data is hidden again.
+        $this->assertTrue($tenant->fresh()->customerDataLocked());
+
+        $this->actingAs($this->admin)
+            ->post(self::BASE."/admin/invoices/{$invoice->id}/paid")
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(MerchantInvoice::STATUS_PAID, $invoice->fresh()->status);
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
+    }
+
+    public function test_invoice_plan_manual_issue_and_void_restores_accrual(): void
+    {
+        $tenant = $this->tenant('invoice-manual', 'invoice', ['setup_fee_paid_at' => now()]);
+        $billing = $this->billing();
+
+        $billing->recordCompletedOrder($tenant, 'order:1', '#1001');
+        $billing->recordCompletedOrder($tenant, 'order:2', '#1002');
+
+        $this->assertSame('3.20', (string) $tenant->fresh()->unbilled_amount);
+        $this->assertNull($billing->issueAccruedInvoice($tenant), 'below threshold: no automatic invoice');
+
+        $invoice = $billing->issueAccruedInvoice($tenant, force: true);
+        $this->assertNotNull($invoice);
+        $this->assertSame('3.20', (string) $invoice->total);
+        $this->assertSame(2, $invoice->orders_count);
+        $this->assertSame('0.00', (string) $tenant->fresh()->unbilled_amount);
+
+        $billing->void($invoice, 'test');
+        $this->assertSame('3.20', (string) $tenant->fresh()->unbilled_amount);
+        $this->assertSame(2, $tenant->fresh()->unbilled_orders_count);
+    }
+
+    public function test_annual_payment_starts_and_extends_the_year(): void
+    {
+        $tenant = $this->tenant('annual-shop', 'annual');
+        $billing = $this->billing();
+
+        $this->assertTrue($tenant->fresh()->customerDataLocked(), 'no paid term yet');
+
+        $invoice = $billing->recordAnnualPayment($tenant);
+        $this->assertSame(MerchantInvoice::TYPE_ANNUAL, $invoice->type);
+        $this->assertSame('8000.00', (string) $invoice->total);
+        $this->assertSame(MerchantInvoice::STATUS_PAID, $invoice->status);
+
+        $tenant = $tenant->fresh();
+        $this->assertFalse($tenant->customerDataLocked());
+        $firstEnd = $tenant->current_period_ends_at->copy();
+        $this->assertEquals(now()->addYear()->toDateString(), $firstEnd->toDateString());
+
+        // Completed orders cost nothing on the annual plan.
+        $result = $billing->recordCompletedOrder($tenant, 'order:1', '#1001');
+        $this->assertSame(0.0, $result['fee']);
+        $this->assertSame(1, $tenant->fresh()->completed_orders_count);
+
+        // Renewing extends by another year instead of restarting from today.
+        $billing->recordAnnualPayment($tenant);
+        $this->assertEquals($firstEnd->addYear()->toDateString(), $tenant->fresh()->current_period_ends_at->toDateString());
+    }
+
+    public function test_overdue_invoice_hides_customer_data_without_suspending_the_store(): void
+    {
+        $tenant = $this->tenant('late', 'invoice', ['setup_fee_paid_at' => now()]);
+        $billing = $this->billing();
+
+        $billing->recordCompletedOrder($tenant, 'order:1', '#1001');
+        $invoice = $billing->issueAccruedInvoice($tenant, force: true);
+        $this->assertNotNull($invoice);
+
+        $invoice->update(['due_at' => now()->subDay()]);
+        $this->artisan('billing:enforce')->assertSuccessful();
+
+        $this->assertSame(MerchantInvoice::STATUS_OVERDUE, $invoice->fresh()->status);
+        $this->assertSame(Tenant::STATUS_ACTIVE, $tenant->fresh()->status, 'store keeps running');
+        $this->assertTrue($tenant->fresh()->customerDataLocked());
+
+        $this->actingAs($this->admin)->post(self::BASE."/admin/invoices/{$invoice->id}/paid")->assertSessionHasNoErrors();
+
+        $this->assertSame(MerchantInvoice::STATUS_PAID, $invoice->fresh()->status);
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'invoice.paid', 'tenant_id' => 'late']);
+    }
+
+    public function test_switching_to_invoice_plan_issues_the_setup_invoice(): void
+    {
+        $tenant = $this->tenant('switcher');
+
+        $this->actingAs($this->admin)
+            ->put(self::BASE.'/admin/tenants/switcher/plan', ['plan' => 'invoice'])
+            ->assertSessionHasNoErrors();
+
+        $invoice = MerchantInvoice::query()->where('tenant_id', 'switcher')->where('type', MerchantInvoice::TYPE_SETUP)->first();
+        $this->assertNotNull($invoice);
+        $this->assertSame('2000.00', (string) $invoice->total);
+        $this->assertTrue($tenant->fresh()->customerDataLocked());
+
+        $this->actingAs($this->admin)
+            ->post(self::BASE.'/admin/tenants/switcher/setup-fee-paid')
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(MerchantInvoice::STATUS_PAID, $invoice->fresh()->status);
+        $this->assertNotNull($tenant->fresh()->setup_fee_paid_at);
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
     }
 
     public function test_cancel_needs_typed_confirmation_and_store_is_purged_after_retention(): void
@@ -170,79 +375,6 @@ class M5PlatformAdminTest extends TestCase
         Event::assertDispatched(TenantDeleted::class);
     }
 
-    public function test_monthly_invoices_charge_plan_fee_plus_commission_once(): void
-    {
-        $this->travelTo(now()->setDate(2026, 10, 15));
-
-        $this->tenant('basic-shop', 'basic');
-        $this->tenant('free-quiet', 'free');
-        $this->tenant('free-busy', 'free');
-        $this->tenant('vip', 'enterprise');
-        $this->tenant('yearly', 'pro', ['billing_cycle' => 'yearly']);
-        $this->tenant('demo-like', 'basic', ['is_demo' => true]);
-
-        $this->sales = [
-            'basic-shop' => ['gmv' => 10000.0, 'orders' => 4, 'currency' => 'EGP'],
-            'free-busy' => ['gmv' => 2500.0, 'orders' => 3, 'currency' => 'EGP'],
-            'demo-like' => ['gmv' => 99999.0, 'orders' => 9, 'currency' => 'EGP'],
-        ];
-
-        $this->travelTo(now()->setDate(2026, 12, 3));
-        $this->artisan('billing:issue-invoices', ['--month' => '2026-11'])->assertSuccessful();
-
-        $basic = MerchantInvoice::query()->where('tenant_id', 'basic-shop')->firstOrFail();
-        $this->assertSame('299.00', (string) $basic->subscription_amount);
-        $this->assertSame('100.00', (string) $basic->commission_amount);
-        $this->assertSame('399.00', (string) $basic->total);
-        $this->assertSame('issued', $basic->status);
-        $this->assertSame(sprintf('INV-202611-%05d', $basic->id), $basic->number);
-        $this->assertSame('2026-11-01', $basic->period_start->toDateString());
-
-        $this->assertSame('50.00', (string) MerchantInvoice::query()->where('tenant_id', 'free-busy')->value('total'));
-        $this->assertFalse(MerchantInvoice::query()->where('tenant_id', 'free-quiet')->exists(), 'nothing owed → no invoice');
-        $this->assertFalse(MerchantInvoice::query()->where('tenant_id', 'demo-like')->exists(), 'demo stores are never billed');
-        $this->assertSame('review', MerchantInvoice::query()->where('tenant_id', 'vip')->value('status'));
-
-        $yearly = MerchantInvoice::query()->where('tenant_id', 'yearly')->firstOrFail();
-        $this->assertSame('7990.00', (string) $yearly->subscription_amount);
-        $this->assertSame('2027-11-01', Tenant::find('yearly')->current_period_ends_at->toDateString());
-
-        $this->artisan('billing:issue-invoices', ['--month' => '2026-11'])->assertSuccessful();
-        $this->assertSame(4, MerchantInvoice::query()->count(), 're-running the same month issues nothing new');
-
-        $this->travelTo(now()->setDate(2027, 1, 2));
-        $this->sales = [];
-        $this->artisan('billing:issue-invoices', ['--month' => '2026-12'])->assertSuccessful();
-        $this->assertFalse(MerchantInvoice::query()->where('tenant_id', 'yearly')->whereDate('period_start', '2026-12-01')->exists(), 'yearly fee is charged once per term');
-        $this->assertSame('299.00', (string) MerchantInvoice::query()->where('tenant_id', 'basic-shop')->whereDate('period_start', '2026-12-01')->value('total'));
-    }
-
-    public function test_overdue_invoice_suspends_store_and_payment_reactivates_it(): void
-    {
-        $this->travelTo(now()->subMonths(2));
-        $tenant = $this->tenant('late', 'basic');
-        $this->travelBack();
-
-        $this->artisan('billing:issue-invoices', ['--month' => now()->subMonthNoOverflow()->format('Y-m')]);
-        $invoice = MerchantInvoice::query()->where('tenant_id', 'late')->firstOrFail();
-
-        $this->artisan('billing:enforce');
-        $this->assertSame('active', $tenant->fresh()->status, 'still within the grace period');
-
-        $this->travel(15)->days();
-        $this->artisan('billing:enforce')->assertSuccessful();
-
-        $this->assertSame('overdue', $invoice->fresh()->status);
-        $this->assertSame('suspended', $tenant->fresh()->status);
-        $this->assertSame('unpaid_invoice', $tenant->fresh()->suspended_reason);
-
-        $this->actingAs($this->admin)->post(self::BASE."/admin/invoices/{$invoice->id}/paid")->assertSessionHasNoErrors();
-
-        $this->assertSame('paid', $invoice->fresh()->status);
-        $this->assertSame('active', $tenant->fresh()->status);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'invoice.paid', 'tenant_id' => 'late']);
-    }
-
     public function test_impersonation_issues_a_support_token_and_is_audited(): void
     {
         $this->tenant('noor');
@@ -263,7 +395,10 @@ class M5PlatformAdminTest extends TestCase
 
         $this->actingAs($this->admin)->put(self::BASE."/admin/plans/{$free->id}", [
             'name' => $free->name,
-            'commission_percent' => 2,
+            'billing_mode' => 'free',
+            'order_fee' => 0,
+            'discount_percent' => 0,
+            'setup_fee' => 0,
             'is_active' => false,
             'is_public' => true,
         ])->assertSessionHasErrors('is_active');

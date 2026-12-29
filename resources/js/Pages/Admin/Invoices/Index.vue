@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
 import LoadingMore from '@/Components/LoadingMore.vue';
 import { computed, ref } from 'vue';
 import { dateOnly, invoiceStatusClass, money } from '@/composables/usePlatform';
@@ -11,9 +11,16 @@ interface InvoiceRow {
     tenant_id: string | null;
     tenant_name: string;
     period: string;
+    period_start: string | null;
+    period_end: string | null;
     plan_name: string;
     billing_cycle: string;
+    type: string;
+    type_label: string;
     subscription_amount: string;
+    setup_amount: string;
+    usage_amount: string;
+    order_fee: string | null;
     store_currency: string;
     gmv: string;
     orders_count: number;
@@ -40,14 +47,15 @@ const props = defineProps<{
 
 const search = ref(props.filters.search);
 const allCount = computed(() => Object.values(props.statusCounts).reduce((a, b) => a + Number(b), 0));
-const issueForm = useForm({ month: props.defaultMonth });
 const expanded = ref<number | null>(null);
+const issuing = ref(false);
 
 function apply(status = props.filters.status) {
     router.get('/admin/invoices', { status: status || undefined, search: search.value || undefined }, { preserveState: true });
 }
 
-const issue = () => issueForm.post('/admin/invoices/issue', { preserveScroll: true });
+const issue = () =>
+    router.post('/admin/invoices/issue', {}, { preserveScroll: true, onStart: () => (issuing.value = true), onFinish: () => (issuing.value = false) });
 const opts = { preserveScroll: true };
 
 function markPaid(i: InvoiceRow) {
@@ -75,17 +83,12 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
         <div class="flex flex-wrap items-center gap-2">
             <div class="me-auto">
                 <h1 class="text-base font-extrabold text-k-900">فواتير التجار</h1>
-                <p class="text-[14px] text-k-500">فاتورة شهرية = رسوم الباقة + عمولة المبيعات المُسلّمة. المتأخرة أكثر من {{ graceDays }} يومًا توقف المتجر تلقائيًا.</p>
+                <p class="text-[14px] text-k-500">رسوم اشتراك أولى، ورسوم طلبات تامة تُفوتر عند وصولها للحد، واشتراكات سنوية. الفاتورة المتأخرة أكثر من {{ graceDays }} يومًا تُخفى بيانات العملاء حتى السداد ولا يتوقف المتجر.</p>
             </div>
-            <form class="flex items-center gap-1.5 rounded-md border border-k-200 bg-surface p-1" @submit.prevent="issue">
-                <label class="px-1 text-[14px] font-bold text-k-600">إصدار فواتير شهر</label>
-                <input v-model="issueForm.month" type="month" required :class="inputCls" />
-                <button type="submit" :disabled="issueForm.processing" class="rounded-md bg-c-500 px-3 py-1 text-xs font-bold text-white hover:bg-c-600 disabled:opacity-50">
-                    {{ issueForm.processing ? 'جاري الحساب…' : 'إصدار' }}
-                </button>
-            </form>
+            <button type="button" :disabled="issuing" class="rounded-md bg-c-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-c-600 disabled:opacity-50" @click="issue">
+                {{ issuing ? 'جاري الحساب…' : 'إصدار فواتير الاستخدام المستحقة' }}
+            </button>
         </div>
-        <p v-if="issueForm.errors.month" class="text-[14px] text-m-600">{{ issueForm.errors.month }}</p>
 
         <section class="grid grid-cols-3 gap-2">
             <div class="relative overflow-hidden rounded-lg border border-k-200 bg-surface px-3 py-2">
@@ -131,8 +134,8 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                         <tr>
                             <th class="px-3 py-2 text-start font-semibold">الفاتورة</th>
                             <th class="px-3 py-2 text-start font-semibold">المتجر</th>
-                            <th class="px-3 py-2 text-end font-semibold">الاشتراك</th>
-                            <th class="px-3 py-2 text-end font-semibold">المبيعات × العمولة</th>
+                            <th class="px-3 py-2 text-end font-semibold">البند</th>
+                            <th class="px-3 py-2 text-end font-semibold">الاستخدام</th>
                             <th class="px-3 py-2 text-end font-semibold">الإجمالي</th>
                             <th class="px-3 py-2 text-start font-semibold">الحالة</th>
                             <th class="px-3 py-2 text-end font-semibold">إجراءات</th>
@@ -143,19 +146,26 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                             <tr class="hover:bg-k-50/70">
                                 <td class="px-3 py-2">
                                     <button type="button" class="font-mono font-bold text-k-900 hover:text-c-700" dir="ltr" @click="expanded = expanded === i.id ? null : i.id">{{ i.number }}</button>
-                                    <div class="text-[13px] text-k-400">{{ i.period }} · {{ i.plan_name }}</div>
+                                    <div class="text-[13px] text-k-400">{{ i.period_start }} ← {{ i.period_end }} · {{ i.plan_name }}</div>
                                 </td>
                                 <td class="px-3 py-2">
                                     <Link v-if="i.tenant_id" :href="`/admin/tenants/${i.tenant_id}`" class="font-semibold text-k-800 hover:text-c-700">{{ i.tenant_name }}</Link>
                                     <span v-else class="text-k-500">{{ i.tenant_name }} <span class="text-[13px]">(محذوف)</span></span>
                                 </td>
                                 <td class="px-3 py-2 text-end tabular-nums">
-                                    {{ money(i.subscription_amount) }}
-                                    <div v-if="i.billing_cycle === 'yearly'" class="text-[13px] text-k-400">سنوي</div>
+                                    <div class="font-semibold">{{ i.type_label }}</div>
+                                    <div class="text-[13px] text-k-400">
+                                        <template v-if="i.type === 'setup'">{{ money(i.setup_amount) }} مرة واحدة</template>
+                                        <template v-else-if="i.type === 'annual'">{{ money(i.subscription_amount) }} سنوي</template>
+                                        <template v-else>رسوم طلبات تامة</template>
+                                    </div>
                                 </td>
                                 <td class="px-3 py-2 text-end tabular-nums">
-                                    <div>{{ money(i.commission_amount) }}</div>
-                                    <div class="text-[13px] text-k-400">{{ money(i.gmv, i.store_currency) }} × {{ (i.commission_rate * 100).toFixed(2).replace(/\.?0+$/, '') }}%</div>
+                                    <template v-if="i.type === 'usage'">
+                                        <div>{{ money(i.usage_amount) }}</div>
+                                        <div class="text-[13px] text-k-400">{{ i.orders_count }} طلب × {{ money(i.order_fee) }}</div>
+                                    </template>
+                                    <span v-else class="text-k-400">—</span>
                                 </td>
                                 <td class="px-3 py-2 text-end font-extrabold tabular-nums">{{ money(i.total) }} <span class="text-[13px] font-normal text-k-400">{{ currency }}</span></td>
                                 <td class="px-3 py-2">
@@ -175,13 +185,13 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                             </tr>
                             <tr v-if="expanded === i.id || (i.note && i.status === 'review')">
                                 <td colspan="7" class="bg-k-50 px-3 py-2 text-[14px] text-k-600">
-                                    <div>عدد الطلبات المُسلّمة: <b>{{ i.orders_count }}</b> · عملة المتجر: {{ i.store_currency }}</div>
+                                    <div>نوع الفاتورة: <b>{{ i.type_label }}</b><template v-if="i.type === 'usage'"> · عدد الطلبات التامة: <b>{{ i.orders_count }}</b> · رسوم الطلب: <b>{{ money(i.order_fee) }}</b></template></div>
                                     <p v-if="i.note" class="mt-1 whitespace-pre-line rounded bg-y-50 p-1.5 text-y-900">{{ i.note }}</p>
                                 </td>
                             </tr>
                         </template>
                         <tr v-if="!invoices.data.length">
-                            <td colspan="7" class="px-3 py-10 text-center text-k-500">لا توجد فواتير. تُصدر تلقائيًا أول كل شهر، أو من زر «إصدار» بالأعلى.</td>
+                            <td colspan="7" class="px-3 py-10 text-center text-k-500">لا توجد فواتير. تُصدر فواتير الاستخدام تلقائيًا عند وصول المستحق للحد، أو من زر «إصدار» بالأعلى.</td>
                         </tr>
                     </tbody>
                 </table>

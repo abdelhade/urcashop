@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MerchantInvoice;
 use App\Services\Platform\BillingService;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -51,19 +50,14 @@ class InvoiceController extends Controller
         ]);
     }
 
+    /** Issues usage invoices for invoice-plan stores whose accrual reached the threshold. */
     public function issue(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'month' => ['required', 'date_format:Y-m', 'before:'.now()->startOfMonth()->toDateString()],
-        ], [
-            'month.before' => 'لا يمكن إصدار فواتير شهر لم ينتهِ بعد.',
-        ]);
+        $result = $this->billing->issueDueInvoices();
 
-        $result = $this->billing->issueForMonth(CarbonImmutable::createFromFormat('Y-m', $data['month'])->startOfMonth());
+        $message = "تم إصدار {$result['issued']} فاتورة استخدام، وتخطي {$result['skipped']} متجر (المستحق أقل من الحد أو لا يوجد مستحق).";
 
-        $message = "تم إصدار {$result['issued']} فاتورة عن {$data['month']}، وتخطي {$result['skipped']} متجر (بدون مستحقات أو مُفوتر سابقًا).";
-
-        return back()->with($result['failed'] ? 'error' : 'success', $message.($result['failed'] ? " تعذر حساب {$result['failed']} متجر؛ راجع السجلات." : ''));
+        return back()->with($result['failed'] ? 'error' : 'success', $message.($result['failed'] ? " تعذر إصدار {$result['failed']} متجر؛ راجع السجلات." : ''));
     }
 
     public function approve(Request $request, MerchantInvoice $invoice): RedirectResponse
@@ -98,14 +92,21 @@ class InvoiceController extends Controller
             'tenant_id' => $i->tenant_id,
             'tenant_name' => $i->tenant_name,
             'period' => $i->period_start?->format('Y-m'),
+            'period_start' => $i->period_start?->toDateString(),
+            'period_end' => $i->period_end?->toDateString(),
             'plan_name' => $i->plan_name,
             'billing_cycle' => $i->billing_cycle,
+            'type' => $i->type ?: MerchantInvoice::TYPE_USAGE,
+            'type_label' => $i->typeLabel(),
             'subscription_amount' => $i->subscription_amount,
+            'setup_amount' => $i->setup_amount,
+            'usage_amount' => $i->usage_amount,
+            'order_fee' => $i->order_fee,
             'store_currency' => $i->store_currency,
             'gmv' => $i->gmv,
             'orders_count' => $i->orders_count,
             'commission_rate' => $i->commission_rate,
-            'commission_amount' => $i->commission_amount,
+            'commission_amount' => $i->usage_amount ?: $i->commission_amount,
             'total' => $i->total,
             'status' => $i->status,
             'status_label' => MerchantInvoice::STATUS_LABELS[$i->status] ?? $i->status,

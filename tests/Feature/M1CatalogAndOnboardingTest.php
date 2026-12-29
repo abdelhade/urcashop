@@ -88,9 +88,13 @@ class M1CatalogAndOnboardingTest extends TestCase
         $this->assertTrue(Schema::hasTable('tenants'));
 
         $freeTenant = new Tenant(['id' => 't1', 'name' => 'Store 1', 'plan' => 'free']);
-        $proTenant = new Tenant(['id' => 't2', 'name' => 'Store 2', 'plan' => 'pro']);
+        $prepaidTenant = new Tenant(['id' => 't2', 'name' => 'Store 2', 'plan' => 'prepaid']);
 
         $this->assertSame(25, $freeTenant->maxProducts());
-        $this->assertNull($proTenant->maxProducts());
+        $this->assertSame(25, $freeTenant->maxCompletedOrders());
+        $this->assertSame(0.0, $freeTenant->effectiveOrderFee());
+        $this->assertNull($prepaidTenant->maxProducts());
+        $this->assertNull($prepaidTenant->maxCompletedOrders());
+        $this->assertSame(2.0, $prepaidTenant->effectiveOrderFee());
     }
 }

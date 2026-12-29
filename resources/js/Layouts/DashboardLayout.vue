@@ -30,6 +30,7 @@ const navItems = [
     { label: 'الشحن', href: '/dashboard/shipping', dot: 'bg-k-400', match: (url: string) => url.startsWith('/dashboard/shipping') },
     { label: 'طرق الدفع', href: '/dashboard/payments', dot: 'bg-k-400', match: (url: string) => url.startsWith('/dashboard/payments') },
     { label: 'واجهة المتجر', href: '/dashboard/storefront', dot: 'bg-m-500', match: (url: string) => url.startsWith('/dashboard/storefront') },
+    { label: 'الباقة والفوترة', href: '/dashboard/billing', dot: 'bg-y-500', match: (url: string) => url.startsWith('/dashboard/billing') },
 ];
 
 let channelName: string | null = null;
@@ -236,6 +237,16 @@ function logout() {
             >
                 <span>جلسة دعم فني: أنت داخل كمالك المتجر من لوحة المنصة، وكل دخول مسجّل في سجل التدقيق.</span>
                 <button type="button" class="ms-auto rounded bg-white/20 px-2 py-0.5 hover:bg-white/30" @click="logout">إنهاء الجلسة</button>
+            </div>
+
+            <div
+                v-if="tenant?.billing?.customer_data_locked"
+                class="flex shrink-0 items-center gap-2 bg-y-100 px-3 py-1.5 text-[14px] font-semibold text-y-900"
+            >
+                <span>{{ tenant.billing.lock_reason }}</span>
+                <Link href="/dashboard/billing" class="ms-auto shrink-0 rounded bg-y-500 px-2 py-0.5 font-bold text-kd-900 hover:bg-y-400">
+                    الباقة والفوترة
+                </Link>
             </div>
 
             <main class="min-h-0 flex-1 overflow-y-auto p-3">

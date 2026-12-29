@@ -29,6 +29,8 @@ const props = defineProps<{
     statusLabels: Record<string, string>;
     methodLabels: Record<string, string>;
     statusCounts: Record<string, number>;
+    customerDataLocked?: boolean;
+    lockReason?: string | null;
 }>();
 
 const search = ref(props.filters.search);
@@ -147,6 +149,11 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
     <Head title="الطلبات" />
 
     <DashboardLayout>
+        <div v-if="customerDataLocked" class="flex flex-wrap items-center gap-2 rounded-lg border border-y-300 bg-y-50 px-3 py-2 text-xs font-semibold text-y-900">
+            <span>{{ lockReason }} المتجر شغال ويستقبل طلبات، لكن بيانات العملاء مخفية.</span>
+            <Link href="/dashboard/billing" class="ms-auto rounded bg-y-500 px-2 py-0.5 font-bold text-kd-900 hover:bg-y-400">الباقة والفوترة</Link>
+        </div>
+
         <div class="flex flex-wrap items-center gap-2">
             <div class="me-auto">
                 <h1 class="text-base font-extrabold leading-tight text-k-900">الطلبات</h1>

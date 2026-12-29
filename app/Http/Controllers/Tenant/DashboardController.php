@@ -98,6 +98,7 @@ class DashboardController extends Controller
             'settings' => $settings,
             'currencies' => config('plans.supported_currencies'),
             'planInfo' => $currentTenant->planConfig(),
+            'billing' => $currentTenant->billingSummary(),
         ]);
     }
 

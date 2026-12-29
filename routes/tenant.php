@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Tenant\AuthController;
+use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\CartController;
 use App\Http\Controllers\Tenant\CategoryController;
 use App\Http\Controllers\Tenant\CheckoutController;
@@ -83,6 +84,7 @@ Route::middleware($tenantMiddleware)->group(function () {
         ->group(function () {
             Route::get('/', [DashboardController::class, 'index'])->name('tenant.dashboard');
             Route::put('/settings', [DashboardController::class, 'updateSettings'])->name('tenant.settings.update');
+            Route::get('/billing', [BillingController::class, 'index'])->name('tenant.billing.index');
 
             Route::get('/categories', [CategoryController::class, 'index'])->name('tenant.categories.index');
             Route::post('/categories', [CategoryController::class, 'store'])->name('tenant.categories.store');

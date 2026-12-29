@@ -61,12 +61,47 @@ const props = defineProps<{
     currencies: Record<string, string>;
     planInfo: {
         name: string;
-        price_monthly: number | null;
-        commission_rate: number;
+        billing_mode?: string;
+        price_monthly?: number | null;
+        price_yearly?: number | null;
+        order_fee?: number;
+        discount_rate?: number;
+        effective_order_fee?: number;
+        setup_fee?: number;
+        max_completed_orders?: number | null;
         max_products: number | null;
         max_staff: number | null;
     };
+    billing?: {
+        billing_mode: string;
+        effective_order_fee: number;
+        wallet_balance: number;
+        unbilled_amount: number;
+        completed_orders_count: number;
+        max_completed_orders: number | null;
+        current_period_ends_at: string | null;
+        free_limit_reached: boolean;
+        customer_data_locked: boolean;
+    } | null;
 }>();
+
+const planBillingLine = computed(() => {
+    const b = props.billing;
+    if (!b) return props.planInfo.name;
+    const money = (n: number) => `${n.toLocaleString('en-US')} ج`;
+    switch (b.billing_mode) {
+        case 'free':
+            return `طلبات تامة ${b.completed_orders_count} من ${b.max_completed_orders ?? '—'}${b.free_limit_reached ? ' · وصلت لحد الباقة' : ''}`;
+        case 'prepaid':
+            return `${money(b.effective_order_fee)} للطلب التام · رصيدك ${money(b.wallet_balance)}`;
+        case 'invoice':
+            return `${money(b.effective_order_fee)} للطلب التام · مستحق متراكم ${money(b.unbilled_amount)}`;
+        case 'annual':
+            return b.current_period_ends_at ? `اشتراك سنوي حتى ${new Date(b.current_period_ends_at).toLocaleDateString('ar-EG')} · طلبات غير محدودة` : 'اشتراك سنوي · جدّد لاستكمال العمل';
+        default:
+            return props.planInfo.name;
+    }
+});
 
 const showSettings = ref(!props.settings.onboarding_completed);
 
@@ -209,8 +244,11 @@ const when = (iso: string) => timeFmt.format(new Date(iso));
                 <div class="min-w-0">
                     <h1 class="text-base font-extrabold leading-tight">لوحة التحكم</h1>
                     <p class="text-[14px] text-k-500">
-                        {{ planInfo.name }} · عمولة شهرية {{ (planInfo.commission_rate * 100).toFixed(0) }}%
+                        {{ planInfo.name }} · {{ planBillingLine }}
                     </p>
+                    <Link v-if="billing?.customer_data_locked" href="/dashboard/billing" class="text-[14px] font-bold text-y-800 hover:underline">
+                        توجد مستحقات على الباقة — بيانات العملاء مخفية →
+                    </Link>
                 </div>
 
                 <div v-if="stats.products_limit !== null" class="flex items-center gap-2 text-[14px] text-k-500">

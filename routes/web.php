@@ -37,6 +37,10 @@ foreach (config('tenancy.central_domains') as $domain) {
                 Route::post('/tenants/{tenant}/suspend', [TenantController::class, 'suspend'])->name('tenants.suspend');
                 Route::post('/tenants/{tenant}/activate', [TenantController::class, 'activate'])->name('tenants.activate');
                 Route::put('/tenants/{tenant}/plan', [TenantController::class, 'updatePlan'])->name('tenants.plan');
+                Route::post('/tenants/{tenant}/wallet-topup', [TenantController::class, 'topUpWallet'])->name('tenants.wallet-topup');
+                Route::post('/tenants/{tenant}/setup-fee-paid', [TenantController::class, 'recordSetupFee'])->name('tenants.setup-fee-paid');
+                Route::post('/tenants/{tenant}/annual-paid', [TenantController::class, 'recordAnnual'])->name('tenants.annual-paid');
+                Route::post('/tenants/{tenant}/issue-usage-invoice', [TenantController::class, 'issueUsageInvoice'])->name('tenants.issue-usage-invoice');
                 Route::post('/tenants/{tenant}/impersonate', [TenantController::class, 'impersonate'])->middleware('throttle:20,1')->name('tenants.impersonate');
                 Route::post('/tenants/{tenant}/cancel', [TenantController::class, 'cancel'])->name('tenants.cancel');
                 Route::post('/tenants/{tenant}/restore', [TenantController::class, 'restore'])->name('tenants.restore');

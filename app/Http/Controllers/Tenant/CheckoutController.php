@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\ShippingZone;
 use App\Models\StoreSetting;
+use App\Models\Tenant;
 use App\Payments\PaymentManager;
 use App\Services\CartService;
 use App\Services\CheckoutService;
@@ -27,6 +28,11 @@ class CheckoutController extends Controller
 
     public function show(Request $request): InertiaResponse|RedirectResponse
     {
+        $tenant = tenant();
+        if ($tenant instanceof Tenant && $tenant->freeLimitReached()) {
+            return redirect()->route('tenant.home')->with('error', 'هذا المتجر وصل للحد الأقصى لطلبات الباقة المجانية ولا يستقبل طلبات جديدة حاليًا.');
+        }
+
         $cart = $this->carts->current($request);
         $notices = $this->carts->refresh($cart);
         $summary = $this->carts->summary($cart);

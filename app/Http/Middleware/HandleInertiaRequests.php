@@ -57,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                 'currency' => $storeSettings?->currency ?? 'EGP',
                 'locale' => $storeSettings?->locale ?? 'ar',
                 'onboarding_completed' => (bool) ($storeSettings?->onboarding_completed ?? false),
+                'billing' => tenant()?->billingSummary(),
             ] : null,
             'platformSupport' => fn () => $isTenant && (bool) $request->session()->get('platform_support', false),
             'cartCount' => fn () => $isTenant && Schema::hasTable('carts') ? app(CartService::class)->count($request) : 0,

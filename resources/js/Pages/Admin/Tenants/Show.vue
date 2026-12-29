@@ -10,10 +10,24 @@ interface Invoice {
     id: number;
     number: string;
     period: string;
+    period_start?: string | null;
+    period_end?: string | null;
+    type_label?: string;
     total: string;
     status: string;
     status_label: string;
     due_at: string | null;
+}
+
+interface WalletTransaction {
+    id: number;
+    type: string;
+    type_label: string;
+    amount: string;
+    balance_after: string | null;
+    reference: string | null;
+    note: string | null;
+    at: string | null;
 }
 
 const props = defineProps<{
@@ -30,7 +44,14 @@ const props = defineProps<{
         cancelled_at: string | null;
         purge_at: string | null;
         current_period_ends_at: string | null;
+        wallet_balance: number;
+        completed_orders_count: number;
+        unbilled_amount: number;
+        unbilled_orders_count: number;
+        unbilled_since: string | null;
+        setup_fee_paid_at: string | null;
     };
+    walletTransactions: WalletTransaction[];
     metrics: {
         owner: { id: number; name: string; email: string } | null;
         currency: string;
@@ -44,7 +65,7 @@ const props = defineProps<{
     } | null;
     invoices: Invoice[];
     audit: { id: number; action_label: string; description: string; user: string; at: string }[];
-    plans: { key: string; name: string; is_active: boolean; price_monthly: string | null; price_yearly: string | null; max_products: number | null }[];
+    plans: { key: string; name: string; billing_mode: string; is_active: boolean; price_monthly: string | null; price_yearly: string | null; order_fee: string | number; effective_order_fee: number; setup_fee: string | number; invoice_threshold: string | null; max_completed_orders: number | null; max_products: number | null }[];
     statusLabels: Record<string, string>;
     suspendReasons: Record<string, string>;
     billingCycles: Record<string, string>;
@@ -54,13 +75,15 @@ const props = defineProps<{
 const isCancelled = computed(() => props.tenant.status === 'cancelled');
 const purgeIn = computed(() => daysUntil(props.tenant.purge_at));
 
-const planForm = useForm({ plan: props.tenant.plan, billing_cycle: props.tenant.billing_cycle });
+const planForm = useForm({ plan: props.tenant.plan });
+const walletForm = useForm({ amount: '' as number | '', note: '' });
 const suspendForm = useForm({ reason: 'policy', note: '' });
 const cancelForm = useForm({ confirm: '', note: '' });
 
 const tab = ref(isCancelled.value ? 'cancel' : 'plan');
 const tabs = computed<TabItem[]>(() => [
-    { key: 'plan', label: 'الباقة', errors: countErrors(planForm.errors, ['plan', 'billing_cycle']) },
+    { key: 'plan', label: 'الباقة', errors: countErrors(planForm.errors, ['plan']) },
+    { key: 'billing', label: 'الفوترة والرصيد', errors: countErrors(walletForm.errors, ['amount', 'note']) },
     { key: 'status', label: 'الحالة', errors: countErrors(suspendForm.errors, ['reason', 'note', 'status']) },
     { key: 'support', label: 'الدعم' },
     { key: 'cancel', label: 'الإلغاء', errors: countErrors(cancelForm.errors, ['confirm', 'note', 'status']) },
@@ -77,14 +100,54 @@ watch(
         if (Object.keys(e).length) tab.value = 'plan';
     },
 );
+watch(
+    () => walletForm.errors,
+    (e) => {
+        if (Object.keys(e).length) tab.value = 'billing';
+    },
+);
 
 const selectedPlan = computed(() => props.plans.find((p) => p.key === planForm.plan));
 const productsOverLimit = computed(
     () => !!props.metrics && selectedPlan.value?.max_products != null && props.metrics.products > (selectedPlan.value.max_products ?? 0),
 );
+const selectedPlanHint = computed(() => {
+    const p = selectedPlan.value;
+    if (!p) return '';
+    switch (p.billing_mode) {
+        case 'free':
+            return `مجانية لحد ${p.max_completed_orders ?? '—'} طلب تام مدى الحياة، وبعدها يتوقف استقبال طلبات جديدة.`;
+        case 'prepaid':
+            return `${money(p.effective_order_fee)} عن كل طلب تام تُخصم من الرصيد.`;
+        case 'invoice':
+            return `${money(p.setup_fee)} رسوم أول مرة، ثم ${money(p.effective_order_fee)} للطلب التام، وتُصدر الفاتورة عند ${money(p.invoice_threshold)}.`;
+        case 'annual':
+            return `${money(p.price_yearly)} لسنة، طلبات غير محدودة وبدون رسوم على الطلب.`;
+        default:
+            return '';
+    }
+});
+const currentPlan = computed(() => props.plans.find((p) => p.key === props.tenant.plan));
 
 const opts = { preserveScroll: true };
 const savePlan = () => planForm.put(`/admin/tenants/${props.tenant.id}/plan`, opts);
+const topUpWallet = () =>
+    walletForm.post(`/admin/tenants/${props.tenant.id}/wallet-topup`, { ...opts, onSuccess: () => walletForm.reset() });
+const recordSetupFee = () => {
+    if (confirm(`تسجيل رسوم الاشتراك الأولى ${money(currentPlan.value?.setup_fee)} للمتجر ${props.tenant.name}؟`)) {
+        router.post(`/admin/tenants/${props.tenant.id}/setup-fee-paid`, {}, opts);
+    }
+};
+const recordAnnual = () => {
+    if (confirm(`تسجيل اشتراك سنوي ${money(currentPlan.value?.price_yearly)} للمتجر ${props.tenant.name}؟`)) {
+        router.post(`/admin/tenants/${props.tenant.id}/annual-paid`, {}, opts);
+    }
+};
+const issueUsageInvoice = () => {
+    if (confirm(`إصدار فاتورة استخدام بالمبلغ المتراكم ${money(props.tenant.unbilled_amount)} للمتجر ${props.tenant.name}؟`)) {
+        router.post(`/admin/tenants/${props.tenant.id}/issue-usage-invoice`, {}, opts);
+    }
+};
 const suspend = () => suspendForm.post(`/admin/tenants/${props.tenant.id}/suspend`, { ...opts, onSuccess: () => suspendForm.reset('note') });
 const activate = () => router.post(`/admin/tenants/${props.tenant.id}/activate`, {}, opts);
 const restore = () => router.post(`/admin/tenants/${props.tenant.id}/restore`, {}, opts);
@@ -149,6 +212,31 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                             <div v-if="tenant.billing_cycle === 'yearly'" class="flex justify-between gap-2"><dt class="text-k-500">نهاية الفترة السنوية</dt><dd>{{ dateOnly(tenant.current_period_ends_at) }}</dd></div>
                         </dl>
                     </template>
+                    <dl class="mt-2 grid gap-1 border-t border-k-100 pt-2 text-[14px] sm:grid-cols-2">
+                        <div class="flex justify-between gap-2"><dt class="text-k-500">طلبات تامة (للفوترة)</dt><dd class="font-semibold tabular-nums">{{ tenant.completed_orders_count }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-k-500">رصيد الدفع المسبق</dt><dd class="font-semibold tabular-nums">{{ money(tenant.wallet_balance) }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-k-500">مستحق متراكم غير مُفوتر</dt><dd class="font-semibold tabular-nums">{{ money(tenant.unbilled_amount) }} ({{ tenant.unbilled_orders_count }} طلب)</dd></div>
+                        <div class="flex justify-between gap-2"><dt class="text-k-500">رسوم الاشتراك الأولى</dt><dd class="font-semibold">{{ tenant.setup_fee_paid_at ? `سُدّدت ${dateOnly(tenant.setup_fee_paid_at)}` : 'غير مسجلة' }}</dd></div>
+                    </dl>
+                </div>
+
+                <div :class="card">
+                    <h2 class="mb-2 text-xs font-extrabold">حركات الرصيد</h2>
+                    <table v-if="walletTransactions.length" class="w-full text-xs">
+                        <tbody class="divide-y divide-k-100">
+                            <tr v-for="t in walletTransactions" :key="t.id">
+                                <td class="py-1.5">
+                                    <div class="font-semibold">{{ t.type_label }}</div>
+                                    <div class="text-[13px] text-k-400">{{ t.note || t.reference || '' }} · {{ dateTime(t.at) }}</div>
+                                </td>
+                                <td class="py-1.5 text-end tabular-nums" :class="Number(t.amount) < 0 ? 'text-m-600' : 'text-c-700'">
+                                    {{ Number(t.amount) > 0 ? '+' : '' }}{{ money(t.amount) }}
+                                    <div v-if="t.balance_after !== null" class="text-[13px] font-normal text-k-400">الرصيد {{ money(t.balance_after) }}</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p v-else class="py-3 text-center text-[14px] text-k-400">لا توجد حركات رصيد.</p>
                 </div>
 
                 <div :class="card">
@@ -160,7 +248,7 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                         <tbody class="divide-y divide-k-100">
                             <tr v-for="i in invoices" :key="i.id">
                                 <td class="py-1.5 font-mono text-[14px]" dir="ltr">{{ i.number }}</td>
-                                <td class="py-1.5 text-k-500">{{ i.period }}</td>
+                                <td class="py-1.5 text-k-500">{{ i.type_label }}<div class="text-[13px] text-k-400">{{ i.period_start }} ← {{ i.period_end }}</div></td>
                                 <td class="py-1.5 text-end font-bold tabular-nums">{{ money(i.total) }}</td>
                                 <td class="py-1.5 text-end"><span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', invoiceStatusClass(i.status)]">{{ i.status_label }}</span></td>
                             </tr>
@@ -200,16 +288,15 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                                 </select>
                                 <p v-if="planForm.errors.plan" :class="errCls">{{ planForm.errors.plan }}</p>
                             </div>
-                            <div>
-                                <label :class="labelCls">دورة الفوترة</label>
-                                <div class="flex gap-2">
-                                    <label v-for="(label, key) in billingCycles" :key="key" class="flex flex-1 cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs" :class="planForm.billing_cycle === key ? 'border-c-500 bg-c-50' : 'border-k-200'">
-                                        <input v-model="planForm.billing_cycle" type="radio" :value="key" :disabled="isCancelled" />
-                                        <span class="font-semibold">{{ label }}</span>
-                                        <span class="ms-auto text-[13px] text-k-500">{{ money(key === 'yearly' ? selectedPlan?.price_yearly : selectedPlan?.price_monthly) }}</span>
-                                    </label>
-                                </div>
-                            </div>
+                            <p class="rounded bg-k-50 p-2 text-[14px] text-k-600">
+                                {{ selectedPlanHint }}
+                                <template v-if="selectedPlan?.billing_mode === 'invoice' && selectedPlan.key !== tenant.plan">
+                                    <br />عند التحويل تُصدر فاتورة رسوم الاشتراك الأولى وتُخفى بيانات العملاء لحد سدادها.
+                                </template>
+                                <template v-if="selectedPlan?.billing_mode === 'annual'">
+                                    <br />بعد حفظ الباقة سجّل السداد السنوي من تاب «الفوترة والرصيد» لبدء السنة.
+                                </template>
+                            </p>
                             <p v-if="productsOverLimit" class="rounded bg-y-50 p-2 text-[14px] text-y-900">
                                 المتجر لديه {{ metrics?.products }} منتج وحد هذه الباقة {{ selectedPlan?.max_products }}؛ لن يستطيع إضافة منتجات جديدة حتى يحذف الزائد.
                             </p>
@@ -217,11 +304,71 @@ const card = 'rounded-lg border border-k-200 bg-surface p-3';
                         </form>
                     </template>
 
+                    <template #billing>
+                        <div class="space-y-3 text-xs">
+                            <dl class="grid gap-1 text-[14px]">
+                                <div class="flex justify-between gap-2"><dt class="text-k-500">الباقة الحالية</dt><dd class="font-semibold">{{ currentPlan?.name ?? tenant.plan }}</dd></div>
+                                <div class="flex justify-between gap-2"><dt class="text-k-500">رصيد الدفع المسبق</dt><dd class="font-semibold tabular-nums">{{ money(tenant.wallet_balance) }}</dd></div>
+                                <div class="flex justify-between gap-2"><dt class="text-k-500">طلبات تامة</dt><dd class="font-semibold tabular-nums">{{ tenant.completed_orders_count }}<span v-if="currentPlan?.max_completed_orders"> / {{ currentPlan.max_completed_orders }}</span></dd></div>
+                                <div class="flex justify-between gap-2"><dt class="text-k-500">مستحق غير مُفوتر</dt><dd class="font-semibold tabular-nums">{{ money(tenant.unbilled_amount) }} ({{ tenant.unbilled_orders_count }})</dd></div>
+                                <div class="flex justify-between gap-2"><dt class="text-k-500">رسوم الاشتراك الأولى</dt><dd class="font-semibold">{{ tenant.setup_fee_paid_at ? `سُدّدت ${dateOnly(tenant.setup_fee_paid_at)}` : 'غير مسجلة' }}</dd></div>
+                                <div v-if="currentPlan?.billing_mode === 'annual'" class="flex justify-between gap-2"><dt class="text-k-500">نهاية السنة</dt><dd class="font-semibold">{{ dateOnly(tenant.current_period_ends_at) }}</dd></div>
+                            </dl>
+
+                            <form class="space-y-2 border-t border-k-100 pt-2.5" @submit.prevent="topUpWallet">
+                                <p class="font-bold text-k-800">شحن / تسوية رصيد الدفع المسبق</p>
+                                <p class="text-[14px] text-k-500">سجّل المبلغ بعد استلام التحويل فعليًا. المبلغ السالب يعني تسوية خصم.</p>
+                                <div>
+                                    <label :class="labelCls">المبلغ (ج)</label>
+                                    <input v-model="walletForm.amount" type="number" step="0.01" required :class="inputCls" placeholder="100" />
+                                    <p v-if="walletForm.errors.amount" :class="errCls">{{ walletForm.errors.amount }}</p>
+                                </div>
+                                <div>
+                                    <label :class="labelCls">ملاحظة</label>
+                                    <input v-model="walletForm.note" type="text" maxlength="300" :class="inputCls" placeholder="تحويل بنكي…" />
+                                    <p v-if="walletForm.errors.note" :class="errCls">{{ walletForm.errors.note }}</p>
+                                </div>
+                                <button type="submit" :disabled="walletForm.processing || isCancelled" class="rounded-md bg-c-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-c-600 disabled:opacity-40">تسجيل في الرصيد</button>
+                            </form>
+
+                            <div class="space-y-2 border-t border-k-100 pt-2.5">
+                                <button
+                                    v-if="currentPlan?.billing_mode === 'invoice' && !tenant.setup_fee_paid_at"
+                                    type="button"
+                                    :disabled="isCancelled"
+                                    class="rounded-md bg-kd-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-kd-900 disabled:opacity-40"
+                                    @click="recordSetupFee"
+                                >
+                                    تسجيل رسوم الاشتراك الأولى ({{ money(currentPlan.setup_fee) }})
+                                </button>
+                                <button
+                                    v-if="currentPlan?.billing_mode === 'annual'"
+                                    type="button"
+                                    :disabled="isCancelled"
+                                    class="rounded-md bg-kd-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-kd-900 disabled:opacity-40"
+                                    @click="recordAnnual"
+                                >
+                                    تسجيل / تجديد الاشتراك السنوي ({{ money(currentPlan.price_yearly) }})
+                                </button>
+                                <button
+                                    v-if="currentPlan?.billing_mode === 'invoice' && tenant.unbilled_amount > 0"
+                                    type="button"
+                                    :disabled="isCancelled"
+                                    class="rounded-md border border-k-300 bg-surface px-3 py-1.5 text-xs font-bold text-k-700 hover:bg-k-100 disabled:opacity-40"
+                                    @click="issueUsageInvoice"
+                                >
+                                    إصدار فاتورة استخدام بالمتراكم ({{ money(tenant.unbilled_amount) }})
+                                </button>
+                                <p class="text-[14px] text-k-400">سداد فواتير الاستخدام يتم من صفحة «الفواتير».</p>
+                            </div>
+                        </div>
+                    </template>
+
                     <template #status>
                         <div v-if="isCancelled" class="text-[14px] text-k-500">المتجر ملغي؛ استخدم تبويب «الإلغاء» للاستعادة.</div>
                         <div v-else-if="tenant.status === 'suspended'" class="space-y-2.5">
                             <p class="text-xs text-k-700">المتجر موقوف ({{ suspendReasons[tenant.suspended_reason ?? ''] ?? '—' }}). زواره يرون صفحة «المتجر غير متاح».</p>
-                            <p v-if="tenant.suspended_reason === 'unpaid_invoice'" class="text-[14px] text-k-500">سيعود تلقائيًا عند تسجيل سداد الفواتير المتأخرة.</p>
+                            <p v-if="tenant.suspended_reason === 'unpaid_invoice'" class="text-[14px] text-k-500">إيقاف يدوي بسبب فاتورة. الفواتير الجديدة لا توقف المتجر تلقائيًا؛ بيانات العملاء فقط تظل مخفية لحد السداد.</p>
                             <button type="button" class="rounded-md bg-c-500 px-4 py-1.5 text-xs font-bold text-white hover:bg-c-600" @click="activate">إعادة التفعيل</button>
                         </div>
                         <form v-else class="space-y-2.5" @submit.prevent="suspend">

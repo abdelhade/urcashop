@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ShippingZone;
 use App\Models\StoreSetting;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Payments\PaymentInitiationException;
 use App\Payments\PaymentManager;
@@ -59,6 +60,13 @@ class CheckoutService
         // FR-CHK-04: a double-submit returns the order created by the first click.
         if ($existing = Order::query()->where('idempotency_key', $idempotencyKey)->first()) {
             return ['order' => $existing, 'redirect' => $this->pendingRedirect($existing)];
+        }
+
+        // Free plan: once the lifetime completed-order cap is reached the store
+        // stops taking new orders until the merchant upgrades its plan.
+        $tenant = tenant();
+        if ($tenant instanceof Tenant && $tenant->freeLimitReached()) {
+            throw ValidationException::withMessages(['cart' => 'هذا المتجر وصل للحد الأقصى لطلبات الباقة المجانية ولا يستقبل طلبات جديدة حاليًا.']);
         }
 
         $settings = StoreSetting::current();

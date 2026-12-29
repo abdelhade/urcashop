@@ -122,7 +122,7 @@ flowchart LR
 
 ### 2.6 الافتراضات والقرارات المعتمدة
 - كل متجر يعمل **بعملة واحدة فقط** في الإصدار الأول ولغة افتراضية واحدة (مع دعم الترجمة العربية/الإنجليزية).
-- تُحصّل عمولة المبيعات عبر **فاتورة شهرية** تُصدر للتاجر نهاية كل دورة فوترة بدلًا من تقسيم الدفع اللحظي.
+- تُحصّل رسوم المنصة على الطلبات التامة حسب طريقة فوترة الباقة (مجاني/مسبق/فوترة/سنوي) بدلًا من تقسيم الدفع اللحظي، والتسجيل والسداد يدويان من لوحة المنصة.
 - فترة الاحتفاظ ببيانات المتجر بعد إلغاء الاشتراك هي **30 يومًا** قبل الحذف النهائي.
 - تُبنى لوحة التحكم باستخدام **Inertia.js**.
 - بوابات الدفع تدعم Webhooks موقّعة.
@@ -143,11 +143,11 @@ flowchart LR
 | FR-PLT-04 | تُحجز نطاقات فرعية محمية (`www`, `admin`, `api`, `app`, `mail`) | M |
 | FR-PLT-05 | يعرض مدير المنصة قائمة المتاجر مع الحالة والباقة وتاريخ الإنشاء | M |
 | FR-PLT-06 | يستطيع مدير المنصة إيقاف (`suspended`) أو إعادة تفعيل متجر؛ المتجر الموقوف يعرض صفحة "المتجر غير متاح" | M |
-| FR-PLT-07 | إدارة الباقات وحدودها (عدد المنتجات، الموظفين، الميزات) | M |
+| FR-PLT-07 | إدارة الباقات وحدودها (عدد المنتجات، الموظفين، حد الطلبات التامة، طريقة الفوترة ورسوم الطلب، الميزات) | M |
 | FR-PLT-08 | انتحال هوية مالك المتجر لأغراض الدعم مع تسجيل ذلك في سجل التدقيق | S |
-| FR-PLT-09 | فوترة اشتراكات المتاجر الشهرية والسنوية وإصدار **فاتورة شهرية** تشمل رسوم الباقة + عمولة المبيعات المستحقة عن الشهر | S |
+| FR-PLT-09 | فوترة المتاجر على الطلبات التامة: مجانية بحد 25 طلبًا، دفع مسبق برصيد (2 ج/طلب)، فوترة برسم اشتراك أول 2000 ج ثم 1.60 ج/طلب وفاتورة عند 4000 ج مستحق، واشتراك سنوي مفتوح 8000 ج | S |
 | FR-PLT-10 | ربط نطاق خاص (Custom Domain) بعد التحقق من سجل DNS | C (v2) |
-| FR-PLT-11 | احتساب عمولة المبيعات من إجمالي الطلبات المكتملة شهريًا لكل متجر حسب نسبة باقته، وتعليق المتجر تلقائيًا بعد انتهاء مهلة سداد الفاتورة | S |
+| FR-PLT-11 | احتساب رسوم الطلب التام عند التسليم حسب باقة المتجر؛ الفاتورة المتأخرة لا توقف المتجر لكن بيانات العملاء تظل مخفية حتى السداد (وكذلك عند نفاد رصيد الدفع المسبق أو انتهاء الاشتراك السنوي) | S |
 | FR-PLT-12 | عند إلغاء اشتراك المتجر يتحول إلى حالة `cancelled` مع الاحتفاظ بقاعدة بياناته وملفاته لمدة **30 يومًا** (قابلة للاستعادة خلالها)، ثم تُحذف نهائيًا بمهمة مجدولة | M |
 
 ### 3.2 إعدادات المتجر (STO)
@@ -351,11 +351,12 @@ flowchart LR
 
 | الجدول | الحقول الرئيسية | ملاحظات |
 |---|---|---|
-| `tenants` | `id`, `name`, `plan`, `status`, `billing_cycle`, `current_period_ends_at`, `suspended_reason`, `cancelled_at`, `purge_at`, `data` (JSON), timestamps | ✅ منفذ (بيانات الاشتراك مخزنة على المتجر مباشرة بدل جدول `subscriptions` منفصل) |
+| `tenants` | `id`, `name`, `plan`, `status`, `billing_cycle`, `current_period_ends_at`, `wallet_balance`, `completed_orders_count`, `unbilled_amount`, `unbilled_orders_count`, `unbilled_since`, `setup_fee_paid_at`, `suspended_reason`, `cancelled_at`, `purge_at`, `data` (JSON), timestamps | ✅ منفذ (بيانات الاشتراك مخزنة على المتجر مباشرة بدل جدول `subscriptions` منفصل) |
 | `domains` | `id`, `domain`, `tenant_id` | ✅ منفذ |
 | `users` | مديرو المنصة، `role` افتراضيًا `user` ومدير المنصة `super_admin` | ✅ منفذ |
-| `plans` | `key`, `name`, `price_monthly`, `price_yearly`, `commission_rate`, `max_products`, `max_staff`, `features` (JSON), `is_active`, `is_public`, `sort_order` | ✅ منفذ (مبذور من `config/plans.php`) |
-| `merchant_invoices` | `number`, `tenant_id`, `tenant_name`, `period_start`, `period_end`, `plan_key`, `billing_cycle`, `subscription_amount`, `store_currency`, `gmv`, `orders_count`, `commission_rate`, `commission_amount`, `total`, `status`, `issued_at`, `due_at`, `paid_at` | ✅ منفذ (الفاتورة الشهرية، فريدة لكل متجر وفترة) |
+| `plans` | `key`, `name`, `billing_mode`, `price_monthly`, `price_yearly`, `order_fee`, `discount_rate`, `setup_fee`, `invoice_threshold`, `max_completed_orders`, `max_products`, `max_staff`, `features` (JSON), `is_active`, `is_public`, `sort_order` | ✅ منفذ (مبذور من `config/plans.php`) |
+| `merchant_invoices` | `number`, `tenant_id`, `tenant_name`, `period_start`, `period_end`, `plan_key`, `billing_cycle`, `type` (setup/usage/annual), `subscription_amount`, `setup_amount`, `usage_amount`, `order_fee`, `store_currency`, `gmv`, `orders_count`, `total`, `status`, `issued_at`, `due_at`, `paid_at` | ✅ منفذ (فاتورة رسوم أولى/استخدام عند الحد/سنوية) |
+| `wallet_transactions` | `tenant_id`, `type` (topup/order_fee/order_fee_refund/adjustment), `amount`, `balance_after`, `reference`, `note`, `user_id`, timestamps | ✅ منفذ (سجل رصيد الدفع المسبق) |
 | `audit_logs` | `user_id`, `action`, `tenant_id`, `description`, `meta` (JSON), `ip`, `created_at` | ✅ منفذ |
 
 ### 6.2 قاعدة بيانات المتجر (Tenant DB)
@@ -485,11 +486,11 @@ erDiagram
 | M2: COD + Stripe Checkout + Paymob Accept، التأكيد عبر Webhook موقّع فقط (FR-PAY-01..05, 07) | ✅ |
 | M2: مناطق الشحن وإعدادات الدفع بمفاتيح مشفرة، والباقة المجانية COD فقط (FR-STO-03/04) | ✅ |
 | M5: لوحة مدير المنصة `/admin` (دخول منفصل بدور `super_admin`، KPIs ورسوم) | ✅ |
-| M5: إدارة الباقات (الأسعار، العمولة، الحدود، الميزات) من قاعدة البيانات | ✅ |
+| M5: إدارة الباقات (طريقة الفوترة، رسوم الطلب، الحدود، الميزات) من قاعدة البيانات | ✅ |
 | M5: قائمة المتاجر وتفاصيلها، إيقاف/تفعيل، تغيير الباقة ودورة الفوترة | ✅ |
 | M5: الدخول كدعم فني (Impersonation) مع شريط تنبيه وتسجيل في سجل التدقيق | ✅ |
-| M5: الفاتورة الشهرية (رسوم الباقة + عمولة على المبيعات المسلّمة) `billing:issue-invoices` | ✅ |
-| M5: إيقاف تلقائي للمتاجر ذات الفواتير المتأخرة `billing:enforce` وإعادة التفعيل عند السداد | ✅ |
+| M5: فوترة الطلبات التامة (محفظة مسبقة/تراكم فوترة عند 4000/سنوي) `billing:issue-invoices` | ✅ |
+| M5: الفواتير المتأخرة تُعلَّم `overdue` عبر `billing:enforce` مع إخفاء بيانات العملاء حتى السداد (بدون إيقاف المتجر) | ✅ |
 | M5: إلغاء المتجر مع احتفاظ 30 يومًا ثم حذف نهائي `tenants:purge-cancelled` | ✅ |
 | M5: سجل تدقيق لكل إجراءات مدير المنصة والمهام المجدولة | ✅ |
 | M5: الإطلاق التجريبي (Beta) | ⏳ (خطوة تشغيلية) |

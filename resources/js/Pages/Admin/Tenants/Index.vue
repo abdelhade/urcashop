@@ -2,7 +2,7 @@
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/vue3';
 import LoadingMore from '@/Components/LoadingMore.vue';
 import { computed, ref } from 'vue';
-import { dateOnly, daysUntil, tenantStatusClass } from '@/composables/usePlatform';
+import { dateOnly, daysUntil, money, tenantStatusClass } from '@/composables/usePlatform';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 
 interface TenantRow {
@@ -12,6 +12,9 @@ interface TenantRow {
     owner_email: string | null;
     plan: string;
     billing_cycle: string;
+    wallet_balance: number;
+    completed_orders_count: number;
+    unbilled_amount: number;
     status: string;
     suspended_reason: string | null;
     is_demo: boolean;
@@ -98,7 +101,12 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                             <td class="px-3 py-2 text-[14px] text-k-600" dir="ltr">{{ t.owner_email ?? '—' }}</td>
                             <td class="px-3 py-2">
                                 <div class="font-semibold">{{ plans[t.plan] ?? t.plan }}</div>
-                                <div class="text-[13px] text-k-400">{{ t.billing_cycle === 'yearly' ? 'سنوي' : 'شهري' }}</div>
+                                <div class="text-[13px] text-k-400">
+                                    <template v-if="t.plan === 'annual'">سنوي</template>
+                                    <template v-else-if="t.plan === 'prepaid'">رصيد {{ money(t.wallet_balance) }}</template>
+                                    <template v-else-if="t.plan === 'invoice'">متراكم {{ money(t.unbilled_amount) }}</template>
+                                    <template v-else>{{ t.completed_orders_count }} طلب تام</template>
+                                </div>
                             </td>
                             <td class="px-3 py-2">
                                 <span :class="['rounded-full px-2 py-0.5 text-[13px] font-bold', tenantStatusClass(t.status)]">{{ statusLabels[t.status] ?? t.status }}</span>

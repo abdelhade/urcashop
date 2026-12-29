@@ -10,9 +10,15 @@ interface PlanRow {
     id: number;
     key: string;
     name: string;
+    billing_mode: string;
     price_monthly: string | null;
     price_yearly: string | null;
     commission_rate: number;
+    order_fee: string | number;
+    discount_rate: number;
+    setup_fee: string | number;
+    invoice_threshold: string | null;
+    max_completed_orders: number | null;
     max_products: number | null;
     max_staff: number | null;
     is_active: boolean;
@@ -24,6 +30,7 @@ interface PlanRow {
 
 const props = defineProps<{
     plans: PlanRow[];
+    billingModes: Record<string, string>;
     featureLabels: Record<string, string>;
     enforcedFeatures: string[];
     currency: string;
@@ -40,9 +47,14 @@ const form = useForm({
     is_active: true,
     is_public: true,
     sort_order: 0,
+    billing_mode: 'free',
     price_monthly: '' as number | '',
     price_yearly: '' as number | '',
-    commission_percent: 0 as number | '',
+    order_fee: 0 as number | '',
+    discount_percent: 0 as number | '',
+    setup_fee: 0 as number | '',
+    invoice_threshold: '' as number | '',
+    max_completed_orders: '' as number | '',
     max_products: '' as number | '',
     max_staff: '' as number | '',
     features: emptyFeatures(),
@@ -50,8 +62,8 @@ const form = useForm({
 
 const tabDefs: { key: string; label: string; matchers: ErrorMatcher[] }[] = [
     { key: 'basic', label: 'الأساسيات', matchers: ['key', 'name', 'is_active', 'is_public', 'sort_order'] },
-    { key: 'pricing', label: 'التسعير', matchers: ['price_monthly', 'price_yearly', 'commission_percent'] },
-    { key: 'limits', label: 'الحدود', matchers: ['max_products', 'max_staff'] },
+    { key: 'pricing', label: 'التسعير', matchers: ['billing_mode', 'price_monthly', 'price_yearly', 'order_fee', 'discount_percent', 'setup_fee', 'invoice_threshold'] },
+    { key: 'limits', label: 'الحدود', matchers: ['max_completed_orders', 'max_products', 'max_staff'] },
     { key: 'features', label: 'الميزات', matchers: [/^features/] },
 ];
 const tab = ref('basic');
@@ -74,9 +86,14 @@ function startEdit(p: PlanRow) {
     form.is_active = p.is_active;
     form.is_public = p.is_public;
     form.sort_order = p.sort_order;
+    form.billing_mode = p.billing_mode;
     form.price_monthly = p.price_monthly === null ? '' : Number(p.price_monthly);
     form.price_yearly = p.price_yearly === null ? '' : Number(p.price_yearly);
-    form.commission_percent = Math.round(p.commission_rate * 10000) / 100;
+    form.order_fee = Number(p.order_fee ?? 0);
+    form.discount_percent = Math.round(p.discount_rate * 10000) / 100;
+    form.setup_fee = Number(p.setup_fee ?? 0);
+    form.invoice_threshold = p.invoice_threshold === null ? '' : Number(p.invoice_threshold);
+    form.max_completed_orders = p.max_completed_orders ?? '';
     form.max_products = p.max_products ?? '';
     form.max_staff = p.max_staff ?? '';
     form.features = { ...emptyFeatures(), ...p.features };
@@ -102,6 +119,8 @@ async function submit() {
             ...rest,
             price_monthly: nullable(form.price_monthly),
             price_yearly: nullable(form.price_yearly),
+            invoice_threshold: nullable(form.invoice_threshold),
+            max_completed_orders: nullable(form.max_completed_orders),
             max_products: nullable(form.max_products),
             max_staff: nullable(form.max_staff),
         };
@@ -113,10 +132,6 @@ async function submit() {
     } else {
         form.transform(payload).post('/admin/plans', options);
     }
-}
-
-function suggestYearly() {
-    if (form.price_monthly !== '') form.price_yearly = Number(form.price_monthly) * 10;
 }
 
 function remove(p: PlanRow) {
@@ -135,7 +150,7 @@ const hintCls = 'mt-0.5 text-[14px] text-k-400';
     <AdminLayout>
         <div>
             <h1 class="text-base font-extrabold text-k-900">الباقات وحدودها</h1>
-            <p class="mt-0.5 text-xs text-k-500">أي تعديل يُطبق فورًا على كل المتاجر المشتركة في الباقة (حد المنتجات، بوابات الدفع…). الأسعار بالـ {{ currency }}.</p>
+            <p class="mt-0.5 text-xs text-k-500">أي تعديل يُطبق فورًا على كل المتاجر المشتركة في الباقة. الفوترة على الطلبات التامة (المُسلّمة) بالـ {{ currency }}.</p>
         </div>
 
         <div class="grid items-start gap-3 lg:grid-cols-12">
@@ -178,30 +193,55 @@ const hintCls = 'mt-0.5 text-[14px] text-k-400';
 
                     <template #pricing>
                         <div class="space-y-2.5">
+                            <div>
+                                <label :class="labelCls">طريقة الفوترة</label>
+                                <select v-model="form.billing_mode" :class="inputCls">
+                                    <option v-for="(label, key) in billingModes" :key="key" :value="key">{{ label }}</option>
+                                </select>
+                                <p v-if="form.errors.billing_mode" :class="errCls">{{ form.errors.billing_mode }}</p>
+                            </div>
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label :class="labelCls">السعر الشهري</label>
-                                    <input v-model="form.price_monthly" type="number" min="0" step="0.01" placeholder="299" :class="inputCls" />
-                                    <p v-if="form.errors.price_monthly" :class="errCls">{{ form.errors.price_monthly }}</p>
+                                    <label :class="labelCls">رسوم الطلب التام (ج)</label>
+                                    <input v-model="form.order_fee" type="number" min="0" step="0.01" placeholder="2" :class="inputCls" />
+                                    <p v-if="form.errors.order_fee" :class="errCls">{{ form.errors.order_fee }}</p>
                                 </div>
                                 <div>
-                                    <label :class="labelCls">السعر السنوي</label>
-                                    <input v-model="form.price_yearly" type="number" min="0" step="0.01" placeholder="2990" :class="inputCls" />
-                                    <button type="button" class="mt-0.5 text-[14px] font-bold text-c-600 hover:underline" @click="suggestYearly">= 10 أشهر (شهران مجانًا)</button>
+                                    <label :class="labelCls">خصم (%)</label>
+                                    <input v-model="form.discount_percent" type="number" min="0" max="90" step="0.01" placeholder="20" :class="inputCls" />
+                                    <p :class="hintCls">الفوترة: 20% يعني 1.60 ج بدل 2 ج.</p>
+                                    <p v-if="form.errors.discount_percent" :class="errCls">{{ form.errors.discount_percent }}</p>
                                 </div>
                             </div>
-                            <p :class="hintCls">اترك السعر فارغًا لـ «حسب الاتفاق»؛ فواتيرها تُنشأ بحالة «تحتاج مراجعة».</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label :class="labelCls">رسوم الاشتراك الأولى (ج)</label>
+                                    <input v-model="form.setup_fee" type="number" min="0" step="0.01" placeholder="2000" :class="inputCls" />
+                                    <p v-if="form.errors.setup_fee" :class="errCls">{{ form.errors.setup_fee }}</p>
+                                </div>
+                                <div>
+                                    <label :class="labelCls">حد إصدار الفاتورة (ج)</label>
+                                    <input v-model="form.invoice_threshold" type="number" min="0" step="0.01" placeholder="4000" :class="inputCls" />
+                                    <p v-if="form.errors.invoice_threshold" :class="errCls">{{ form.errors.invoice_threshold }}</p>
+                                </div>
+                            </div>
                             <div>
-                                <label :class="labelCls">عمولة المبيعات (%)</label>
-                                <input v-model="form.commission_percent" type="number" required min="0" max="50" step="0.01" :class="[inputCls, 'w-28']" />
-                                <p :class="hintCls">تُحسب شهريًا من الطلبات المُسلّمة (بدون الشحن) وتُضاف للفاتورة الشهرية.</p>
-                                <p v-if="form.errors.commission_percent" :class="errCls">{{ form.errors.commission_percent }}</p>
+                                <label :class="labelCls">السعر السنوي (ج)</label>
+                                <input v-model="form.price_yearly" type="number" min="0" step="0.01" placeholder="8000" :class="[inputCls, 'w-32']" />
+                                <p :class="hintCls">يُستخدم في باقة الاشتراك السنوي المفتوح فقط. السعر الشهري لم يعد يُستخدم.</p>
+                                <p v-if="form.errors.price_yearly" :class="errCls">{{ form.errors.price_yearly }}</p>
                             </div>
                         </div>
                     </template>
 
                     <template #limits>
                         <div class="space-y-2.5">
+                            <div>
+                                <label :class="labelCls">الحد الأقصى للطلبات التامة (مدى الحياة)</label>
+                                <input v-model="form.max_completed_orders" type="number" min="1" placeholder="غير محدود" :class="inputCls" />
+                                <p :class="hintCls">للباقة المجانية: 25. بعد الوصول إليه يتوقف استقبال طلبات جديدة.</p>
+                                <p v-if="form.errors.max_completed_orders" :class="errCls">{{ form.errors.max_completed_orders }}</p>
+                            </div>
                             <div>
                                 <label :class="labelCls">الحد الأقصى للمنتجات</label>
                                 <input v-model="form.max_products" type="number" min="1" placeholder="غير محدود" :class="inputCls" />
@@ -246,9 +286,9 @@ const hintCls = 'mt-0.5 text-[14px] text-k-400';
                     <thead class="border-b border-k-200 bg-k-50 text-k-500">
                         <tr>
                             <th class="px-3 py-1.5 text-start font-bold">الباقة</th>
-                            <th class="px-3 py-1.5 text-end font-bold">شهري</th>
+                            <th class="px-3 py-1.5 text-end font-bold">رسوم الطلب التام</th>
                             <th class="px-3 py-1.5 text-end font-bold">سنوي</th>
-                            <th class="px-3 py-1.5 text-center font-bold">العمولة</th>
+                            <th class="px-3 py-1.5 text-center font-bold">طلبات تامة</th>
                             <th class="px-3 py-1.5 text-center font-bold">المنتجات</th>
                             <th class="px-3 py-1.5 text-center font-bold">الموظفون</th>
                             <th class="px-3 py-1.5 text-center font-bold">المتاجر</th>
@@ -266,9 +306,16 @@ const hintCls = 'mt-0.5 text-[14px] text-k-400';
                                     <span v-if="p.features.payment_gateways" class="rounded bg-c-50 px-1 text-[12px] font-bold text-c-700">بوابات دفع</span>
                                 </div>
                             </td>
-                            <td class="px-3 py-1.5 text-end tabular-nums">{{ p.price_monthly === null ? 'حسب الاتفاق' : money(p.price_monthly) }}</td>
-                            <td class="px-3 py-1.5 text-end tabular-nums text-k-600">{{ p.price_yearly === null ? '—' : money(p.price_yearly) }}</td>
-                            <td class="px-3 py-1.5 text-center tabular-nums">{{ (p.commission_rate * 100).toFixed(2).replace(/\.?0+$/, '') }}%</td>
+                            <td class="px-3 py-1.5 text-end tabular-nums">
+                                <template v-if="Number(p.order_fee) > 0">
+                                    {{ money(Number(p.order_fee) * (1 - p.discount_rate)) }}
+                                    <span v-if="p.discount_rate" class="text-[12px] text-k-400">(خصم {{ Math.round(p.discount_rate * 100) }}% من {{ money(p.order_fee) }})</span>
+                                </template>
+                                <template v-else>—</template>
+                                <div v-if="Number(p.setup_fee) > 0" class="text-[12px] text-k-400">+ {{ money(p.setup_fee) }} أول مرة، فاتورة عند {{ money(p.invoice_threshold) }}</div>
+                            </td>
+                            <td class="px-3 py-1.5 text-end tabular-nums text-k-600">{{ p.price_yearly === null || Number(p.price_yearly) === 0 ? '—' : money(p.price_yearly) }}</td>
+                            <td class="px-3 py-1.5 text-center tabular-nums">{{ p.max_completed_orders ?? '∞' }}</td>
                             <td class="px-3 py-1.5 text-center tabular-nums">{{ p.max_products ?? '∞' }}</td>
                             <td class="px-3 py-1.5 text-center tabular-nums">{{ p.max_staff ?? '∞' }}</td>
                             <td class="px-3 py-1.5 text-center font-bold tabular-nums">{{ p.tenants_count }}</td>

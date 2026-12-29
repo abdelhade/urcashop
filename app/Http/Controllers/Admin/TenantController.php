@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\MerchantInvoice;
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\WalletTransaction;
+use App\Services\Platform\BillingService;
 use App\Services\Platform\TenantLifecycle;
 use App\Services\Platform\TenantMetrics;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 /** FR-PLT-05..08, 12 */
 class TenantController extends Controller
 {
-    public function __construct(private TenantLifecycle $lifecycle) {}
+    public function __construct(private TenantLifecycle $lifecycle, private BillingService $billing) {}
 
     public function index(Request $request, TenantMetrics $metrics): Response
     {
@@ -68,14 +70,30 @@ class TenantController extends Controller
                 'current_period_ends_at' => $tenant->current_period_ends_at?->toIso8601String(),
             ],
             'metrics' => $metrics->snapshot($tenant),
-            'invoices' => $tenant->invoices()->latest('period_start')->limit(12)->get()->map(fn (MerchantInvoice $i) => InvoiceController::present($i)),
+            'invoices' => $tenant->invoices()->latest('id')->limit(12)->get()->map(fn (MerchantInvoice $i) => InvoiceController::present($i)),
+            'walletTransactions' => $tenant->walletTransactions()->limit(15)->get()->map(fn (WalletTransaction $t) => [
+                'id' => $t->id,
+                'type' => $t->type,
+                'type_label' => $t->typeLabel(),
+                'amount' => $t->amount,
+                'balance_after' => $t->balance_after,
+                'reference' => $t->reference,
+                'note' => $t->note,
+                'at' => $t->created_at?->toIso8601String(),
+            ]),
             'audit' => AuditLog::query()->where('tenant_id', $tenant->id)->with('user:id,name')->latest('id')->limit(15)->get()->map(fn (AuditLog $l) => AuditLogController::present($l)),
             'plans' => Plan::query()->ordered()->get()->map(fn (Plan $p) => [
                 'key' => $p->key,
                 'name' => $p->name,
+                'billing_mode' => $p->billingMode(),
                 'is_active' => $p->is_active,
                 'price_monthly' => $p->price_monthly,
                 'price_yearly' => $p->price_yearly,
+                'order_fee' => $p->order_fee,
+                'effective_order_fee' => $p->effectiveOrderFee(),
+                'setup_fee' => $p->setup_fee,
+                'invoice_threshold' => $p->invoice_threshold,
+                'max_completed_orders' => $p->max_completed_orders,
                 'max_products' => $p->max_products,
             ]),
             'statusLabels' => Tenant::STATUS_LABELS,
@@ -108,7 +126,7 @@ class TenantController extends Controller
     {
         $data = $request->validate([
             'plan' => ['required', 'string', Rule::exists(Plan::class, 'key')],
-            'billing_cycle' => ['required', Rule::in(array_keys(Tenant::BILLING_CYCLES))],
+            'billing_cycle' => ['nullable', Rule::in(array_keys(Tenant::BILLING_CYCLES))],
         ]);
 
         $plan = Plan::query()->where('key', $data['plan'])->firstOrFail();
@@ -117,9 +135,62 @@ class TenantController extends Controller
             throw ValidationException::withMessages(['plan' => 'هذه الباقة موقوفة ولا يمكن الاشتراك فيها.']);
         }
 
-        $this->lifecycle->changePlan($tenant, $plan, $data['billing_cycle']);
+        $this->lifecycle->changePlan($tenant, $plan, $data['billing_cycle'] ?? null);
 
-        return back()->with('success', "تم تحويل المتجر إلى {$plan->name}.");
+        $message = "تم تحويل المتجر إلى {$plan->name}.";
+
+        if ($plan->billingMode() === 'invoice') {
+            $setup = $this->billing->ensureSetupInvoice($tenant->fresh());
+            if ($setup) {
+                $message .= " أُصدرت فاتورة رسوم الاشتراك الأولى {$setup->number}."
+                    .($tenant->fresh()->setup_fee_paid_at ? '' : ' بيانات العملاء مخفية لحد تسجيل سدادها.');
+            }
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /** Records money received into the prepaid wallet (offline transfer, recorded by the admin). */
+    public function topUpWallet(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'not_in:0', 'max:99999999'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ], [
+            'amount.not_in' => 'المبلغ لا يمكن أن يكون صفرًا.',
+        ]);
+
+        $amount = (float) $data['amount'];
+        $type = $amount > 0 ? WalletTransaction::TYPE_TOPUP : WalletTransaction::TYPE_ADJUSTMENT;
+        $txn = $this->billing->topUpWallet($tenant, $amount, $data['note'] ?? null, $type);
+
+        return back()->with('success', "رصيد {$tenant->name} أصبح {$txn->balance_after} بعد ".($amount > 0 ? 'الشحن' : 'التسوية').'.');
+    }
+
+    public function recordSetupFee(Tenant $tenant): RedirectResponse
+    {
+        $invoice = $this->billing->recordSetupFeePaid($tenant);
+
+        return back()->with('success', "تم تسجيل رسوم الاشتراك الأولى ({$invoice->number}).");
+    }
+
+    public function recordAnnual(Tenant $tenant): RedirectResponse
+    {
+        $invoice = $this->billing->recordAnnualPayment($tenant);
+        $fresh = $tenant->fresh();
+
+        return back()->with('success', "تم تسجيل الاشتراك السنوي ({$invoice->number}) حتى {$fresh->current_period_ends_at?->format('Y-m-d')}.");
+    }
+
+    public function issueUsageInvoice(Tenant $tenant): RedirectResponse
+    {
+        $invoice = $this->billing->issueAccruedInvoice($tenant, force: true);
+
+        if (! $invoice) {
+            return back()->with('error', 'لا يوجد مبلغ مستحق متراكم لهذا المتجر.');
+        }
+
+        return back()->with('success', "تم إصدار فاتورة الاستخدام {$invoice->number} بمبلغ {$invoice->total}.");
     }
 
     public function impersonate(Request $request, Tenant $tenant, TenantMetrics $metrics): HttpResponse
@@ -176,6 +247,12 @@ class TenantController extends Controller
             'domain' => $tenant->primaryDomain(),
             'plan' => $tenant->plan ?: 'free',
             'billing_cycle' => $tenant->billing_cycle ?: 'monthly',
+            'wallet_balance' => (float) ($tenant->wallet_balance ?? 0),
+            'completed_orders_count' => (int) ($tenant->completed_orders_count ?? 0),
+            'unbilled_amount' => (float) ($tenant->unbilled_amount ?? 0),
+            'unbilled_orders_count' => (int) ($tenant->unbilled_orders_count ?? 0),
+            'unbilled_since' => $tenant->unbilled_since?->toIso8601String(),
+            'setup_fee_paid_at' => $tenant->setup_fee_paid_at?->toIso8601String(),
             'status' => $tenant->status,
             'suspended_reason' => $tenant->suspended_reason,
             'is_demo' => $tenant->isDemo(),
