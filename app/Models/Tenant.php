@@ -134,6 +134,25 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             ->exists();
     }
 
+    /** True once an unpaid invoice has passed its 2-day grace period. */
+    public function hasOverdueInvoice(): bool
+    {
+        if (! Schema::hasTable('merchant_invoices')) {
+            return false;
+        }
+
+        return $this->invoices()
+            ->where(function ($q) {
+                $q->where('status', MerchantInvoice::STATUS_OVERDUE)
+                    ->orWhere(function ($q2) {
+                        $q2->where('status', MerchantInvoice::STATUS_ISSUED)
+                            ->whereNotNull('due_at')
+                            ->where('due_at', '<=', now());
+                    });
+            })
+            ->exists();
+    }
+
     /**
      * The store keeps running and receiving orders, but the merchant cannot see
      * customer details until the prepaid wallet is topped up, the setup fee /
@@ -154,11 +173,9 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'prepaid' => (float) ($this->wallet_balance ?? 0) < $this->effectiveOrderFee()
                 ? 'رصيد الدفع المسبق أقل من رسوم الطلب؛ اشحن الرصيد لإظهار بيانات العملاء.'
                 : null,
-            'invoice' => ! $this->setup_fee_paid_at
-                ? 'رسوم الاشتراك الأولى لم تُسجّل بعد؛ تواصل مع إدارة المنصة لإظهار بيانات العملاء.'
-                : ($this->hasOpenInvoice()
-                    ? 'توجد فاتورة مستحقة غير مسددة؛ سددها لإظهار بيانات العملاء.'
-                    : null),
+            'invoice' => $this->hasOverdueInvoice()
+                ? 'توجد فاتورة مستحقة تجاوزت مهلة اليومين؛ أضف رصيدًا (سند قبض) لإظهار بيانات الطلبات.'
+                : null,
             'annual' => ! $this->current_period_ends_at || $this->current_period_ends_at->isPast()
                 ? 'انتهى الاشتراك السنوي؛ جدّده لإظهار بيانات العملاء.'
                 : null,

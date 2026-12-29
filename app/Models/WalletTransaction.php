@@ -20,7 +20,7 @@ class WalletTransaction extends Model
     public const TYPE_ADJUSTMENT = 'adjustment';
 
     public const TYPE_LABELS = [
-        self::TYPE_TOPUP => 'شحن رصيد',
+        self::TYPE_TOPUP => 'سند قبض',
         self::TYPE_ORDER_FEE => 'رسوم طلب تام',
         self::TYPE_ORDER_FEE_REFUND => 'استرداد رسوم طلب',
         self::TYPE_ADJUSTMENT => 'تسوية يدوية',

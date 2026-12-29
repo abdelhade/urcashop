@@ -210,8 +210,8 @@ class M5PlatformAdminTest extends TestCase
         $tenant = $this->tenant('invoice-shop', 'invoice');
         $billing = $this->billing();
 
-        // Setup fee unpaid: customer data hidden from the start.
-        $this->assertTrue($tenant->fresh()->customerDataLocked());
+        // No overdue invoice yet: customer data is visible.
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
 
         $setup = $billing->recordSetupFeePaid($tenant);
         $this->assertSame(MerchantInvoice::TYPE_SETUP, $setup->type);
@@ -239,12 +239,16 @@ class M5PlatformAdminTest extends TestCase
         $this->assertSame('1.60', (string) $invoice->order_fee);
         $this->assertSame('0.00', (string) $tenant->fresh()->unbilled_amount);
 
-        // While the invoice is open the customer data is hidden again.
+        // During the 2-day grace period orders stay visible; once past due they blur.
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
+        $invoice->update(['due_at' => now()->subMinute()]);
         $this->assertTrue($tenant->fresh()->customerDataLocked());
 
-        $this->actingAs($this->admin)
-            ->post(self::BASE."/admin/invoices/{$invoice->id}/paid")
-            ->assertSessionHasNoErrors();
+        // Recording a receipt voucher (سند قبض) automatically settles the overdue invoice and unlocks orders.
+        $billing->topUpWallet($tenant, 4000);
+        $this->assertSame(MerchantInvoice::STATUS_PAID, $invoice->fresh()->status);
+        $this->assertSame('0.00', (string) $tenant->fresh()->wallet_balance);
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
 
         $this->assertSame(MerchantInvoice::STATUS_PAID, $invoice->fresh()->status);
         $this->assertFalse($tenant->fresh()->customerDataLocked());
@@ -333,6 +337,9 @@ class M5PlatformAdminTest extends TestCase
         $invoice = MerchantInvoice::query()->where('tenant_id', 'switcher')->where('type', MerchantInvoice::TYPE_SETUP)->first();
         $this->assertNotNull($invoice);
         $this->assertSame('2000.00', (string) $invoice->total);
+        // Within 2-day grace period, customer data is still visible.
+        $this->assertFalse($tenant->fresh()->customerDataLocked());
+        $invoice->update(['due_at' => now()->subMinute()]);
         $this->assertTrue($tenant->fresh()->customerDataLocked());
 
         $this->actingAs($this->admin)

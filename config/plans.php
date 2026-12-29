@@ -95,9 +95,11 @@ return [
     'billing' => [
         // Plan prices and platform invoices are in this currency.
         'currency' => 'EGP',
-        // Unpaid invoices turn overdue after this many days; customer data stays
-        // hidden (the store itself keeps running) until the invoice is settled.
-        'grace_days' => 14,
+        // Monthly invoice day (15th of every month).
+        'invoice_day' => 15,
+        // Unpaid invoices get a 2-day grace period before turning overdue and
+        // blurring customer data (the store itself keeps receiving orders).
+        'grace_days' => 2,
         // FR-PLT-12 / NFR-REL-05.
         'retention_days' => 30,
     ],

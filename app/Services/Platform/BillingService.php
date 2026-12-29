@@ -209,10 +209,14 @@ class BillingService
 
             AuditLog::record(
                 $type === WalletTransaction::TYPE_TOPUP ? 'wallet.topup' : 'wallet.adjustment',
-                ($type === WalletTransaction::TYPE_TOPUP ? 'شحن رصيد ' : 'تسوية رصيد ').round($amount, 2)." للمتجر {$locked->name}",
+                ($type === WalletTransaction::TYPE_TOPUP ? 'سند قبض ' : 'تسوية رصيد ').round($amount, 2)." للمتجر {$locked->name}",
                 $locked->id,
                 ['amount' => round($amount, 2), 'balance_after' => (float) $locked->wallet_balance, 'note' => $note],
             );
+
+            if ($amount > 0) {
+                $this->settleOpenInvoicesFromWalletLocked($locked);
+            }
 
             return $txn;
         });
@@ -398,7 +402,7 @@ class BillingService
             ->get()
             ->each(function (Tenant $tenant) use (&$result) {
                 try {
-                    $this->issueAccruedInvoice($tenant) ? $result['issued']++ : $result['skipped']++;
+                    $this->issueAccruedInvoice($tenant, force: true) ? $result['issued']++ : $result['skipped']++;
                 } catch (Throwable $e) {
                     report($e);
                     $result['failed']++;
@@ -544,7 +548,60 @@ class BillingService
             'orders_count' => $orders,
         ]);
 
-        return $invoice;
+        $this->settleOpenInvoicesFromWalletLocked($tenant);
+
+        return $invoice->fresh();
+    }
+
+    /**
+     * Deducts from the tenant's wallet balance to settle open/overdue invoices
+     * (oldest first). Immediately unlocks blurred orders once all overdue invoices are paid.
+     */
+    private function settleOpenInvoicesFromWalletLocked(Tenant $tenant): int
+    {
+        $settled = 0;
+
+        $open = MerchantInvoice::query()
+            ->where('tenant_id', $tenant->id)
+            ->whereIn('status', [MerchantInvoice::STATUS_ISSUED, MerchantInvoice::STATUS_OVERDUE])
+            ->orderBy('id')
+            ->get();
+
+        foreach ($open as $invoice) {
+            $due = round((float) $invoice->total, 2);
+            $balance = round((float) ($tenant->wallet_balance ?? 0), 2);
+
+            if ($due <= 0 || $balance < $due) {
+                continue;
+            }
+
+            $tenant->wallet_balance = round($balance - $due, 2);
+            $tenant->save();
+
+            $invoice->update([
+                'status' => MerchantInvoice::STATUS_PAID,
+                'paid_at' => now(),
+            ]);
+
+            WalletTransaction::create([
+                'tenant_id' => $tenant->id,
+                'type' => WalletTransaction::TYPE_ORDER_FEE,
+                'amount' => -$due,
+                'balance_after' => (float) $tenant->wallet_balance,
+                'reference' => "invoice:{$invoice->number}",
+                'note' => "سداد فاتورة {$invoice->number} من الرصيد",
+                'user_id' => $this->adminUserId(),
+            ]);
+
+            AuditLog::record('invoice.paid', "سداد الفاتورة {$invoice->number} تلقائيًا من الرصيد ({$due})", $tenant->id, [
+                'invoice' => $invoice->number,
+                'balance_after' => (float) $tenant->wallet_balance,
+            ]);
+
+            $settled++;
+        }
+
+        return $settled;
     }
 
     /**

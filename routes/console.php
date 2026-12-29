@@ -60,6 +60,6 @@ Artisan::command('tenants:purge-cancelled', function (TenantLifecycle $lifecycle
     $this->info('Purged '.count($purged).' store(s)'.($purged ? ': '.implode(', ', $purged) : '.'));
 })->purpose('FR-PLT-12: permanently delete stores cancelled more than 30 days ago (database + files)');
 
-Schedule::command('billing:issue-invoices')->dailyAt('02:00')->withoutOverlapping();
-Schedule::command('billing:enforce')->dailyAt('03:00')->withoutOverlapping();
+Schedule::command('billing:issue-invoices')->monthlyOn((int) config('plans.billing.invoice_day', 15), '02:00')->withoutOverlapping();
+Schedule::command('billing:enforce')->hourly()->withoutOverlapping();
 Schedule::command('tenants:purge-cancelled')->dailyAt('04:00')->withoutOverlapping();

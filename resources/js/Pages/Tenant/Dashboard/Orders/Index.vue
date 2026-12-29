@@ -260,7 +260,7 @@ const inputCls = 'rounded-md border border-k-200 bg-surface px-2 py-1 text-xs fo
                                     مفوتر
                                 </span>
                             </td>
-                            <td class="px-3 py-2">
+                            <td class="px-3 py-2" :class="customerDataLocked ? 'blur-xs select-none' : ''">
                                 <div class="font-semibold text-k-800">{{ o.customer_name }}</div>
                                 <div class="text-[14px] text-k-500" dir="ltr">{{ o.customer_phone }}</div>
                             </td>
