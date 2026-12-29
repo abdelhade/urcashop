@@ -176,6 +176,11 @@ class OrderWorkflow
             return;
         }
 
+        $centralConn = (string) config('tenancy.database.central_connection', 'central');
+        if (! Schema::connection($centralConn)->hasTable('wallet_transactions') || ! Schema::hasColumn('orders', 'platform_billed_at')) {
+            return;
+        }
+
         $reference = 'order:'.$order->id;
         $fresh = $order->fresh() ?? $order;
 
