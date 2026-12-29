@@ -5,25 +5,55 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import LandingDoodles from '@/Components/LandingDoodles.vue';
 import { pinStorefrontMode, releaseStorefrontMode } from '@/composables/useTheme';
 
+type GoogleOnboarding = {
+    email: string;
+    name: string;
+    verified?: boolean;
+    store_name?: string;
+    subdomain?: string;
+    currency?: string;
+};
+
 const props = defineProps<{
     currencies: Record<string, string>;
     baseDomain: string;
+    googleUser?: GoogleOnboarding | null;
+    googleError?: string | null;
 }>();
 
+const googleVerifiedEmail = ref<string>(
+    props.googleUser?.verified && props.googleUser.email ? props.googleUser.email.toLowerCase().trim() : '',
+);
+const googleErrorMsg = ref<string>(props.googleError ?? '');
+
 const form = useForm({
-    store_name: '',
-    subdomain: '',
-    currency: 'EGP',
-    owner_name: '',
-    email: '',
+    store_name: props.googleUser?.store_name ?? '',
+    subdomain: props.googleUser?.subdomain ?? '',
+    currency: props.googleUser?.currency || 'EGP',
+    owner_name: props.googleUser?.name ?? '',
+    email: props.googleUser?.email ?? '',
     password: '',
     password_confirmation: '',
     otp: '',
 });
 
+const isGoogleVerified = computed(
+    () => Boolean(googleVerifiedEmail.value && form.email.trim().toLowerCase() === googleVerifiedEmail.value),
+);
+
+function initialStep(): number {
+    if (props.googleUser) {
+        if (form.store_name && form.subdomain && form.owner_name && form.email) return 3;
+        if (form.store_name && form.subdomain) return 2;
+        return 1;
+    }
+    if (props.googleError) return 2;
+    return 0;
+}
+
 // 0 = welcome, 1 = store, 2 = owner, 3 = password, 4 = otp
-const step = ref(0);
-const LAST = 4;
+const step = ref(initialStep());
+const lastStep = computed(() => (isGoogleVerified.value ? 3 : 4));
 const stepTitles = ['', 'المتجر', 'المالك', 'كلمة المرور', 'تأكيد البريد'];
 const stepOfField: Record<string, number> = {
     store_name: 1,
@@ -153,14 +183,27 @@ async function go() {
     if (!validateStep()) return;
 
     if (step.value === 3) {
+        if (isGoogleVerified.value) {
+            form.post('/register');
+            return;
+        }
         if (await sendOtp()) step.value = 4;
         return;
     }
-    if (step.value === LAST) {
+    if (step.value === lastStep.value) {
         form.post('/register');
         return;
     }
     step.value += 1;
+}
+
+function continueWithGoogle() {
+    const params = new URLSearchParams();
+    if (form.store_name.trim()) params.set('store_name', form.store_name.trim());
+    if (form.subdomain.trim()) params.set('subdomain', form.subdomain.trim());
+    if (form.currency) params.set('currency', form.currency);
+    const qs = params.toString();
+    window.location.href = qs ? `/register/google?${qs}` : '/register/google';
 }
 
 function back() {
@@ -283,7 +326,7 @@ function goHome() {
                 <div class="w-full rounded-3xl bg-surface p-7 text-k-900 shadow-2xl sm:p-8">
                     <div class="mb-6 flex items-center gap-1.5">
                         <span
-                            v-for="n in LAST"
+                            v-for="n in lastStep"
                             :key="n"
                             class="h-1.5 flex-1 rounded-full transition-colors"
                             :class="n <= step ? 'bg-c-500' : 'bg-k-200'"
@@ -318,6 +361,28 @@ function goHome() {
                     </div>
 
                     <div v-else-if="step === 2" class="space-y-4">
+                        <button
+                            type="button"
+                            class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-k-300 bg-white px-4 py-3 text-sm font-bold text-k-800 shadow-xs transition hover:bg-k-50"
+                            @click="continueWithGoogle"
+                        >
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z" />
+                                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.02c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24Z" />
+                                <path fill="#FBBC05" d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.27V6.62H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4.01-3.11Z" />
+                                <path fill="#EA4335" d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4.01 3.11C6.23 6.89 8.88 4.78 12 4.78Z" />
+                            </svg>
+                            <span>المتابعة بحساب Google (Gmail)</span>
+                        </button>
+
+                        <p v-if="googleErrorMsg" :class="errCls">{{ googleErrorMsg }}</p>
+
+                        <div class="flex items-center gap-3 text-xs text-k-400">
+                            <span class="h-px flex-1 bg-k-200"></span>
+                            <span>أو أدخل بياناتك يدويًا</span>
+                            <span class="h-px flex-1 bg-k-200"></span>
+                        </div>
+
                         <div>
                             <label :class="labelCls">اسمك</label>
                             <input v-model="form.owner_name" type="text" autofocus placeholder="أحمد محمد" :class="inputCls" />
@@ -326,6 +391,7 @@ function goHome() {
                         <div>
                             <label :class="labelCls">البريد الإلكتروني</label>
                             <input v-model="form.email" type="email" dir="ltr" placeholder="you@example.com" :class="inputCls" />
+                            <p v-if="isGoogleVerified" class="mt-1.5 text-xs font-bold text-c-600">✓ تم التحقق من بريدك عبر Google — لن تحتاج لرمز تحقق</p>
                             <p v-if="form.errors.email" :class="errCls">{{ form.errors.email }}</p>
                         </div>
                     </div>
@@ -380,7 +446,7 @@ function goHome() {
                             :disabled="busy"
                             class="rounded-xl bg-c-500 px-7 py-2.5 text-sm font-bold text-white shadow-lg shadow-c-500/20 transition hover:bg-c-600 disabled:opacity-60"
                         >
-                            <template v-if="step === LAST">{{ form.processing ? 'جاري تجهيز متجرك...' : 'تأكيد وإنشاء المتجر' }}</template>
+                            <template v-if="step === lastStep">{{ form.processing ? 'جاري تجهيز متجرك...' : 'تأكيد وإنشاء المتجر' }}</template>
                             <template v-else>{{ sending ? 'جاري الإرسال...' : 'التالي ←' }}</template>
                         </button>
                     </div>

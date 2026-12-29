@@ -7,10 +7,13 @@ use App\Models\StoreSetting;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -32,7 +35,107 @@ class MerchantOnboardingController extends Controller
         return Inertia::render('Central/Welcome', [
             'currencies' => config('plans.supported_currencies'),
             'baseDomain' => $this->resolveBaseDomain($request),
+            'googleUser' => $request->session()->pull('google_onboarding'),
+            'googleError' => $request->session()->pull('google_onboarding_error'),
         ]);
+    }
+
+    public function redirectToGoogle(Request $request): RedirectResponse
+    {
+        $clientId = config('services.google.client_id');
+        $clientSecret = config('services.google.client_secret');
+
+        if (! filled($clientId) || ! filled($clientSecret)) {
+            return redirect()->route('central.welcome')
+                ->with('google_onboarding_error', 'تسجيل الدخول عبر Google غير مُفعّل بعد. أضف GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET في ملف .env.');
+        }
+
+        $state = Str::random(40);
+        $request->session()->put('google_oauth_state', $state);
+        $request->session()->put('google_onboarding_draft', [
+            'store_name' => trim((string) $request->query('store_name', '')),
+            'subdomain' => strtolower(trim((string) $request->query('subdomain', ''))),
+            'currency' => (string) $request->query('currency', 'EGP'),
+        ]);
+
+        $redirectUri = config('services.google.redirect') ?: route('central.google.callback');
+
+        $query = http_build_query([
+            'client_id' => $clientId,
+            'redirect_uri' => $redirectUri,
+            'response_type' => 'code',
+            'scope' => 'openid email profile',
+            'state' => $state,
+            'prompt' => 'select_account',
+        ]);
+
+        return redirect()->away("https://accounts.google.com/o/oauth2/v2/auth?{$query}");
+    }
+
+    public function handleGoogleCallback(Request $request): RedirectResponse
+    {
+        $expectedState = (string) $request->session()->pull('google_oauth_state', '');
+        $draft = (array) $request->session()->pull('google_onboarding_draft', []);
+
+        if ($request->filled('error')) {
+            return redirect()->route('central.welcome')
+                ->with('google_onboarding', array_merge($draft, ['email' => '', 'name' => '']))
+                ->with('google_onboarding_error', 'تم إلغاء تسجيل الدخول عبر Google.');
+        }
+
+        if ($expectedState === '' || ! hash_equals($expectedState, (string) $request->query('state', '')) || ! $request->filled('code')) {
+            return redirect()->route('central.welcome')
+                ->with('google_onboarding_error', 'تعذر التحقق من جلسة Google، حاول مرة أخرى.');
+        }
+
+        $redirectUri = config('services.google.redirect') ?: route('central.google.callback');
+
+        try {
+            $tokenResponse = Http::asForm()->post('https://oauth2.googleapis.com/token', [
+                'code' => (string) $request->query('code'),
+                'client_id' => config('services.google.client_id'),
+                'client_secret' => config('services.google.client_secret'),
+                'redirect_uri' => $redirectUri,
+                'grant_type' => 'authorization_code',
+            ]);
+
+            if (! $tokenResponse->successful() || ! $tokenResponse->json('access_token')) {
+                return redirect()->route('central.welcome')
+                    ->with('google_onboarding_error', 'تعذر إتمام الاتصال بـ Google، حاول مرة أخرى.');
+            }
+
+            $userResponse = Http::withToken((string) $tokenResponse->json('access_token'))
+                ->get('https://www.googleapis.com/oauth2/v3/userinfo');
+
+            $email = strtolower(trim((string) $userResponse->json('email', '')));
+            $name = trim((string) $userResponse->json('name', ''));
+            $emailVerified = (bool) $userResponse->json('email_verified', false);
+
+            if (! $userResponse->successful() || $email === '') {
+                return redirect()->route('central.welcome')
+                    ->with('google_onboarding_error', 'تعذر قراءة البريد الإلكتروني من حساب Google.');
+            }
+
+            if ($emailVerified) {
+                $request->session()->put('google_verified_email', $email);
+            }
+
+            $request->session()->put('google_onboarding', [
+                'email' => $email,
+                'name' => $name,
+                'verified' => $emailVerified,
+                'store_name' => (string) ($draft['store_name'] ?? ''),
+                'subdomain' => (string) ($draft['subdomain'] ?? ''),
+                'currency' => (string) ($draft['currency'] ?? 'EGP'),
+            ]);
+
+            return redirect()->route('central.welcome');
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()->route('central.welcome')
+                ->with('google_onboarding_error', 'حدث خطأ أثناء الاتصال بـ Google، حاول مرة أخرى.');
+        }
     }
 
     public function checkSubdomain(Request $request): JsonResponse
@@ -118,9 +221,17 @@ class MerchantOnboardingController extends Controller
     public function register(Request $request): Response
     {
         $this->normalize($request);
-        $validated = $request->validate(...$this->rules(withOtp: true));
+        $googleVerified = strtolower(trim((string) $request->session()->get('google_verified_email', ''))) !== ''
+            && hash_equals(
+                strtolower(trim((string) $request->session()->get('google_verified_email', ''))),
+                (string) $request->input('email', '')
+            );
 
-        $this->consumeOtp($validated['email'], $validated['otp']);
+        $validated = $request->validate(...$this->rules(withOtp: ! $googleVerified));
+
+        if (! $googleVerified) {
+            $this->consumeOtp($validated['email'], $validated['otp']);
+        }
 
         $baseDomain = $this->resolveBaseDomain($request);
         $fullDomain = "{$validated['subdomain']}.{$baseDomain}";
@@ -165,6 +276,8 @@ class MerchantOnboardingController extends Controller
 
                 $ownerId = (string) $owner->id;
             });
+
+            $request->session()->forget('google_verified_email');
 
             $token = tenancy()->impersonate($tenant, $ownerId, '/dashboard');
 

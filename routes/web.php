@@ -16,6 +16,12 @@ foreach (config('tenancy.central_domains') as $domain) {
         Route::get('/register/check-subdomain', [MerchantOnboardingController::class, 'checkSubdomain'])
             ->middleware('throttle:60,1')
             ->name('central.check-subdomain');
+        Route::get('/register/google', [MerchantOnboardingController::class, 'redirectToGoogle'])
+            ->middleware('throttle:20,1')
+            ->name('central.google.redirect');
+        Route::get('/register/google/callback', [MerchantOnboardingController::class, 'handleGoogleCallback'])
+            ->middleware('throttle:20,1')
+            ->name('central.google.callback');
         Route::post('/register/otp', [MerchantOnboardingController::class, 'sendOtp'])
             ->middleware('throttle:10,1')
             ->name('central.register.otp');
