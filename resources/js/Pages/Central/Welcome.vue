@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import LandingDoodles from '@/Components/LandingDoodles.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 
 const props = defineProps<{
@@ -202,8 +203,7 @@ function goHome() {
     <Head title="URCA SHOP — إحدى إصدارات URCA TECH" />
 
     <div class="relative flex min-h-screen flex-col overflow-hidden bg-k-50 text-k-900">
-        <div class="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-c-400/20 blur-3xl"></div>
-        <div class="pointer-events-none absolute bottom-0 end-0 h-64 w-64 rounded-full bg-m-400/10 blur-3xl"></div>
+        <LandingDoodles />
 
         <header class="relative z-10 flex items-center gap-3 px-5 py-5 sm:px-8">
             <button type="button" class="flex items-center gap-3 text-start" @click="goHome">
