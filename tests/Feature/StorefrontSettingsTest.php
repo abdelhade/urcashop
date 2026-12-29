@@ -240,7 +240,7 @@ class StorefrontSettingsTest extends TestCase
         $payload['product_page'] = [
             'thumbs' => 'side', 'gallery_side' => 'end', 'image_ratio' => 'portrait', 'zoom' => 'lightbox',
             'sticky_gallery' => true, 'show_breadcrumb' => false, 'show_category' => false, 'show_sku' => false,
-            'show_stock' => false, 'show_share' => true, 'show_trust' => true, 'sticky_bar' => true,
+            'show_stock' => false, 'show_share' => true, 'show_trust' => true, 'show_buy_now' => true, 'sticky_bar' => true,
             'enter' => 'rise', 'image_change' => 'slide', 'cart_feedback' => 'fly', 'price_flash' => true,
         ];
 

@@ -220,6 +220,7 @@ final class StorefrontConfig
                 'show_stock' => true,
                 'show_share' => false,
                 'show_trust' => false,
+                'show_buy_now' => false,
                 'sticky_bar' => false,
                 'enter' => 'none',
                 'image_change' => 'none',

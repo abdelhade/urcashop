@@ -169,7 +169,8 @@ class M5PlatformAdminTest extends TestCase
         $billing->recordCompletedOrder($tenant, 'order:25', '#25');
 
         $this->assertSame(25, $tenant->fresh()->completed_orders_count);
-        $this->assertTrue($tenant->fresh()->freeLimitReached());
+        $this->assertSame('prepaid', $tenant->fresh()->plan);
+        $this->assertSame(2.0, $tenant->fresh()->effectiveOrderFee());
     }
 
     public function test_prepaid_wallet_debits_two_pounds_per_completed_order(): void

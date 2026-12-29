@@ -143,6 +143,7 @@ class StorefrontSettingsController extends Controller
             'product_page.show_stock' => ['required', 'boolean'],
             'product_page.show_share' => ['required', 'boolean'],
             'product_page.show_trust' => ['required', 'boolean'],
+            'product_page.show_buy_now' => ['sometimes', 'boolean'],
             'product_page.sticky_bar' => ['required', 'boolean'],
             'product_page.price_flash' => ['required', 'boolean'],
             'footer.style' => ['required', Rule::in(array_keys(StorefrontConfig::FOOTER_STYLES))],

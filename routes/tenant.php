@@ -59,6 +59,7 @@ Route::middleware($tenantMiddleware)->group(function () {
     Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('tenant.cart.destroy');
     Route::get('/checkout', [CheckoutController::class, 'show'])->name('tenant.checkout');
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('tenant.checkout.store');
+    Route::post('/quick-order', [CheckoutController::class, 'quickStore'])->middleware('throttle:10,1')->name('tenant.quick-order');
 
     // Order page by unguessable token (guest tracking link)
     Route::get('/orders/{token}', [OrderTrackingController::class, 'show'])->name('tenant.orders.show');

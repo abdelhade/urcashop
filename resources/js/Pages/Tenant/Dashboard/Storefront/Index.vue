@@ -324,13 +324,14 @@ const config = computed<StorefrontConfig>(() => ({
     product_page: form.product_page,
 }));
 
-const ppToggles: { key: 'show_breadcrumb' | 'show_category' | 'show_sku' | 'show_stock' | 'show_share' | 'show_trust' | 'sticky_gallery' | 'sticky_bar' | 'price_flash'; label: string; hint?: string }[] = [
+const ppToggles: { key: 'show_breadcrumb' | 'show_category' | 'show_sku' | 'show_stock' | 'show_share' | 'show_trust' | 'show_buy_now' | 'sticky_gallery' | 'sticky_bar' | 'price_flash'; label: string; hint?: string }[] = [
     { key: 'show_breadcrumb', label: 'مسار التنقل أعلى الصفحة' },
     { key: 'show_category', label: 'اسم التصنيف فوق العنوان' },
     { key: 'show_stock', label: 'حالة المخزون' },
     { key: 'show_sku', label: 'رمز المنتج (SKU)' },
     { key: 'show_share', label: 'أزرار المشاركة (واتساب ونسخ الرابط)' },
     { key: 'show_trust', label: 'شارات الثقة (شحن، دفع آمن، استبدال)' },
+    { key: 'show_buy_now', label: 'زر «شراء الآن» السريع', hint: 'يفتح نافذة سريعة لإدخال الاسم والهاتف والعنوان فقط وإتمام الطلب مباشرة' },
     { key: 'sticky_gallery', label: 'تثبيت الصور أثناء قراءة التفاصيل', hint: 'على الشاشات الكبيرة' },
     { key: 'sticky_bar', label: 'شريط «إضافة إلى السلة» ثابت أسفل الشاشة', hint: 'على الجوال، يظهر بعد تجاوز الزر' },
     { key: 'price_flash', label: 'وميض السعر عند تغيّره لحظيًا' },

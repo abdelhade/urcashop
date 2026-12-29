@@ -97,6 +97,7 @@ export interface ProductPageConfig {
     show_stock: boolean;
     show_share: boolean;
     show_trust: boolean;
+    show_buy_now: boolean;
     sticky_bar: boolean;
     enter: RevealKey;
     image_change: 'none' | 'fade' | 'slide' | 'zoom';
@@ -637,6 +638,7 @@ export const FX_DEFAULTS = {
         show_stock: true,
         show_share: false,
         show_trust: false,
+        show_buy_now: false,
         sticky_bar: false,
         enter: 'none',
         image_change: 'none',

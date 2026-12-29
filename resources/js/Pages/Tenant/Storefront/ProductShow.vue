@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import ImageLightbox from '@/Components/storefront/ImageLightbox.vue';
 import type { CardProduct } from '@/Components/storefront/ProductCard.vue';
@@ -170,6 +170,37 @@ function playFeedback() {
 
     replay(addBtn.value, 'sf-pop');
     bumpCart();
+}
+
+const buyNowOpen = ref(false);
+const buyNowForm = useForm({
+    product_variant_id: 0,
+    quantity: 1,
+    customer_name: '',
+    customer_phone: '',
+    address_line: '',
+});
+
+const buyNowTotal = computed(() => (Number(selectedVariant.value?.price ?? 0) * Number(quantity.value || 1)).toFixed(2));
+
+function openBuyNow() {
+    if (!selectedVariant.value || !isAvailable.value) return;
+    buyNowForm.clearErrors();
+    buyNowForm.product_variant_id = selectedVariant.value.id;
+    buyNowForm.quantity = quantity.value;
+    buyNowOpen.value = true;
+}
+
+function submitBuyNow() {
+    if (!selectedVariant.value) return;
+    buyNowForm.product_variant_id = selectedVariant.value.id;
+    buyNowForm.quantity = quantity.value;
+    buyNowForm.post('/quick-order', {
+        preserveScroll: true,
+        onSuccess: () => {
+            buyNowOpen.value = false;
+        },
+    });
 }
 
 function addToCart() {
@@ -410,6 +441,15 @@ onBeforeUnmount(() => {
                                 {{ !isAvailable ? 'غير متوفر حاليًا' : adding ? 'جاري الإضافة...' : 'إضافة إلى السلة' }}
                             </button>
                         </div>
+                        <button
+                            v-if="pp.show_buy_now"
+                            type="button"
+                            :disabled="!isAvailable"
+                            class="mt-2.5 w-full rounded-2xl border-2 border-k-900 bg-k-900 py-3.5 text-sm font-extrabold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                            @click="openBuyNow"
+                        >
+                            شراء الآن
+                        </button>
                         <p v-if="addError" class="mt-2 text-xs font-semibold text-m-600">{{ addError }}</p>
                         <Link v-if="added" href="/cart" class="mt-2 block text-center text-xs font-bold text-c-700 hover:underline">
                             ✓ تمت الإضافة — اذهب إلى السلة وأكمل الطلب ←
@@ -471,5 +511,85 @@ onBeforeUnmount(() => {
         </Transition>
 
         <ImageLightbox v-if="lightboxOpen" :images="lightboxImages" :index="imageIndex" @update:index="(i) => (selectedImage = product.images[i]?.url ?? null)" @close="lightboxOpen = false" />
+
+        <div
+            v-if="buyNowOpen"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            @click.self="buyNowOpen = false"
+        >
+            <form class="w-full max-w-md rounded-2xl bg-surface p-6 text-k-900 shadow-2xl" @submit.prevent="submitBuyNow">
+                <div class="mb-4 flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-extrabold">شراء الآن</h3>
+                        <p class="mt-0.5 text-xs text-k-500">
+                            {{ product.name }} · الكمية {{ quantity }} ·
+                            <span class="font-bold text-k-900">{{ buyNowTotal }} {{ storeSettings.currency }}</span>
+                        </p>
+                    </div>
+                    <button type="button" class="rounded-lg px-2 py-1 text-sm font-bold text-k-500 hover:bg-k-100" @click="buyNowOpen = false">✕</button>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-k-700">الاسم</label>
+                        <input
+                            v-model="buyNowForm.customer_name"
+                            type="text"
+                            required
+                            autofocus
+                            placeholder="الاسم بالكامل"
+                            class="w-full rounded-xl border border-k-300 bg-surface px-3.5 py-2.5 text-sm focus:border-c-500 focus:outline-none"
+                        />
+                        <p v-if="buyNowForm.errors.customer_name" class="mt-1 text-xs text-m-600">{{ buyNowForm.errors.customer_name }}</p>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-k-700">رقم التليفون</label>
+                        <input
+                            v-model="buyNowForm.customer_phone"
+                            type="tel"
+                            required
+                            dir="ltr"
+                            placeholder="01xxxxxxxxx"
+                            class="w-full rounded-xl border border-k-300 bg-surface px-3.5 py-2.5 text-sm focus:border-c-500 focus:outline-none"
+                        />
+                        <p v-if="buyNowForm.errors.customer_phone" class="mt-1 text-xs text-m-600">{{ buyNowForm.errors.customer_phone }}</p>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-k-700">العنوان</label>
+                        <textarea
+                            v-model="buyNowForm.address_line"
+                            rows="2"
+                            required
+                            placeholder="المحافظة، المنطقة، الشارع، رقم العمارة والشقة"
+                            class="w-full rounded-xl border border-k-300 bg-surface px-3.5 py-2.5 text-sm focus:border-c-500 focus:outline-none"
+                        ></textarea>
+                        <p v-if="buyNowForm.errors.address_line" class="mt-1 text-xs text-m-600">{{ buyNowForm.errors.address_line }}</p>
+                    </div>
+
+                    <p v-if="(buyNowForm.errors as Record<string, string>).cart" class="text-xs font-semibold text-m-600">
+                        {{ (buyNowForm.errors as Record<string, string>).cart }}
+                    </p>
+                </div>
+
+                <div class="mt-5 flex items-center gap-2">
+                    <button
+                        type="submit"
+                        :disabled="buyNowForm.processing"
+                        class="sf-btn flex-1 rounded-xl py-3 text-sm font-extrabold disabled:opacity-60"
+                    >
+                        {{ buyNowForm.processing ? 'جاري إرسال الطلب...' : 'تأكيد الطلب (الدفع عند الاستلام)' }}
+                    </button>
+                    <button
+                        type="button"
+                        class="rounded-xl border border-k-300 px-4 py-3 text-xs font-bold text-k-700 hover:bg-k-100"
+                        @click="buyNowOpen = false"
+                    >
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
     </StorefrontLayout>
 </template>

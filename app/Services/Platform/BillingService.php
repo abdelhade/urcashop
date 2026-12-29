@@ -87,6 +87,11 @@ class BillingService
                 $locked->unbilled_orders_count = (int) ($locked->unbilled_orders_count ?? 0) + 1;
                 $locked->unbilled_since ??= now();
                 $amount = $fee;
+            } elseif ($mode === 'free') {
+                $maxFree = $plan['max_completed_orders'] ?? null;
+                if ($maxFree !== null && $locked->completed_orders_count >= (int) $maxFree) {
+                    $locked->plan = 'prepaid';
+                }
             }
 
             $locked->save();
@@ -196,6 +201,9 @@ class BillingService
             $locked = Tenant::query()->lockForUpdate()->findOrFail($tenant->id);
 
             $locked->wallet_balance = round((float) ($locked->wallet_balance ?? 0) + $amount, 2);
+            if ($amount > 0 && ($locked->plan === 'free' || ! $locked->plan)) {
+                $locked->plan = 'prepaid';
+            }
             $locked->save();
 
             $txn = WalletTransaction::create([
